@@ -1,11 +1,11 @@
 {
-  "_AppPreview-BZdN7eQo.js": {
-    "file": "assets/AppPreview-BZdN7eQo.js",
+  "_AppPreview-DvZCwkH7.js": {
+    "file": "assets/AppPreview-DvZCwkH7.js",
     "name": "AppPreview",
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_SocialMeta-DH7e-Gyh.js",
-      "_PageTemplate-G6cRdHRy.js"
+      "_url-CwkAWp2R.js",
+      "_SocialMeta-B467PARV.js",
+      "_PageTemplate-CaSlOrRb.js"
     ],
     "css": [
       "assets/AppPreview-soHorQ3X.css"
@@ -23,36 +23,36 @@
     "file": "assets/HttpStatusCode-DjTx85av.js",
     "name": "HttpStatusCode"
   },
-  "_PageTemplate-D17oVbuy.css": {
-    "file": "assets/PageTemplate-D17oVbuy.css",
-    "src": "_PageTemplate-D17oVbuy.css"
-  },
-  "_PageTemplate-G6cRdHRy.js": {
-    "file": "assets/PageTemplate-G6cRdHRy.js",
+  "_PageTemplate-CaSlOrRb.js": {
+    "file": "assets/PageTemplate-CaSlOrRb.js",
     "name": "PageTemplate",
     "imports": [
-      "_url-Bf3UrD-H.js"
+      "_url-CwkAWp2R.js"
     ],
     "css": [
-      "assets/PageTemplate-D17oVbuy.css"
+      "assets/PageTemplate-U56iuBkg.css"
     ]
   },
-  "_PageTitle-CZvvS1Kv.js": {
-    "file": "assets/PageTitle-CZvvS1Kv.js",
+  "_PageTemplate-U56iuBkg.css": {
+    "file": "assets/PageTemplate-U56iuBkg.css",
+    "src": "_PageTemplate-U56iuBkg.css"
+  },
+  "_PageTitle-B5kFoDQe.js": {
+    "file": "assets/PageTitle-B5kFoDQe.js",
     "name": "PageTitle",
     "imports": [
-      "_url-Bf3UrD-H.js"
+      "_url-CwkAWp2R.js"
     ]
   },
-  "_SocialMeta-DH7e-Gyh.js": {
-    "file": "assets/SocialMeta-DH7e-Gyh.js",
+  "_SocialMeta-B467PARV.js": {
+    "file": "assets/SocialMeta-B467PARV.js",
     "name": "SocialMeta",
     "imports": [
-      "_url-Bf3UrD-H.js"
+      "_url-CwkAWp2R.js"
     ]
   },
-  "_url-Bf3UrD-H.js": {
-    "file": "assets/url-Bf3UrD-H.js",
+  "_url-CwkAWp2R.js": {
+    "file": "assets/url-CwkAWp2R.js",
     "name": "url",
     "dynamicImports": [
       "generated/posts/altar-to-truth.json",
@@ -622,116 +622,116 @@
     "isDynamicEntry": true
   },
   "src/routes/[...404].jsx?pick=default&pick=$css": {
-    "file": "assets/_...404_-Cl14pkmi.js",
+    "file": "assets/_...404_-BgnibX6l.js",
     "name": "_...404_",
     "src": "src/routes/[...404].jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_SocialMeta-DH7e-Gyh.js",
+      "_url-CwkAWp2R.js",
+      "_SocialMeta-B467PARV.js",
       "_HttpStatusCode-DjTx85av.js",
-      "_PageTemplate-G6cRdHRy.js"
+      "_PageTemplate-CaSlOrRb.js"
     ]
   },
   "src/routes/apps.jsx?pick=default&pick=$css": {
-    "file": "assets/apps-C7NXMWVw.js",
+    "file": "assets/apps-_OgARGG7.js",
     "name": "apps",
     "src": "src/routes/apps.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_SocialMeta-DH7e-Gyh.js",
-      "_PageTemplate-G6cRdHRy.js",
-      "_PageTitle-CZvvS1Kv.js",
-      "_AppPreview-BZdN7eQo.js"
+      "_url-CwkAWp2R.js",
+      "_SocialMeta-B467PARV.js",
+      "_PageTemplate-CaSlOrRb.js",
+      "_PageTitle-B5kFoDQe.js",
+      "_AppPreview-DvZCwkH7.js"
     ]
   },
   "src/routes/art.jsx?pick=default&pick=$css": {
-    "file": "assets/art-b5szWNEk.js",
+    "file": "assets/art-C7oPZIy8.js",
     "name": "art",
     "src": "src/routes/art.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_PageTitle-CZvvS1Kv.js",
-      "_PageTemplate-G6cRdHRy.js"
+      "_url-CwkAWp2R.js",
+      "_PageTitle-B5kFoDQe.js",
+      "_PageTemplate-CaSlOrRb.js"
     ],
     "css": [
       "assets/ArtPost-Cw9488LP.css"
     ]
   },
   "src/routes/blog/[slug].jsx?pick=default&pick=$css": {
-    "file": "assets/_slug_-h3HLFNWb.js",
+    "file": "assets/_slug_-D34YM83w.js",
     "name": "_slug_",
     "src": "src/routes/blog/[slug].jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_SocialMeta-DH7e-Gyh.js",
+      "_url-CwkAWp2R.js",
+      "_SocialMeta-B467PARV.js",
       "_HttpStatusCode-DjTx85av.js",
-      "_PageTemplate-G6cRdHRy.js",
-      "_PageTitle-CZvvS1Kv.js"
+      "_PageTemplate-CaSlOrRb.js",
+      "_PageTitle-B5kFoDQe.js"
     ],
     "css": [
       "assets/_slug_-D7mrfTUN.css"
     ]
   },
   "src/routes/blog/index.jsx?pick=default&pick=$css": {
-    "file": "assets/index-BHpXwfPA.js",
+    "file": "assets/index-BsUvp8Mm.js",
     "name": "index",
     "src": "src/routes/blog/index.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_SocialMeta-DH7e-Gyh.js",
-      "_PageTemplate-G6cRdHRy.js",
-      "_PageTitle-CZvvS1Kv.js"
+      "_url-CwkAWp2R.js",
+      "_SocialMeta-B467PARV.js",
+      "_PageTemplate-CaSlOrRb.js",
+      "_PageTitle-B5kFoDQe.js"
     ],
     "css": [
       "assets/index-9Eolt_nn.css"
     ]
   },
   "src/routes/index.jsx?pick=default&pick=$css": {
-    "file": "assets/index-j4TNgrHs.js",
+    "file": "assets/index-BbSuPpM8.js",
     "name": "index",
     "src": "src/routes/index.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_PageTemplate-G6cRdHRy.js"
+      "_url-CwkAWp2R.js",
+      "_PageTemplate-CaSlOrRb.js"
     ],
     "css": [
       "assets/ArtPost-Cw9488LP.css"
     ]
   },
   "src/routes/translation.jsx?pick=default&pick=$css": {
-    "file": "assets/translation-d3SUY9UA.js",
+    "file": "assets/translation-C68jL6ak.js",
     "name": "translation",
     "src": "src/routes/translation.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-Bf3UrD-H.js",
-      "_PageTemplate-G6cRdHRy.js",
-      "_PageTitle-CZvvS1Kv.js",
-      "_AppPreview-BZdN7eQo.js",
-      "_SocialMeta-DH7e-Gyh.js"
+      "_url-CwkAWp2R.js",
+      "_PageTemplate-CaSlOrRb.js",
+      "_PageTitle-B5kFoDQe.js",
+      "_AppPreview-DvZCwkH7.js",
+      "_SocialMeta-B467PARV.js"
     ]
   },
   "virtual:$vinxi/handler/client": {
-    "file": "assets/client-DBmnbamr.js",
+    "file": "assets/client-Dp3z2BLR.js",
     "name": "client",
     "src": "virtual:$vinxi/handler/client",
     "isEntry": true,
     "imports": [
-      "_SocialMeta-DH7e-Gyh.js",
-      "_url-Bf3UrD-H.js",
+      "_SocialMeta-B467PARV.js",
+      "_url-CwkAWp2R.js",
       "_HttpStatusCode-DjTx85av.js"
     ],
     "dynamicImports": [
