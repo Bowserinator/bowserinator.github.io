@@ -26,8 +26,8 @@
   header { text-align: center; padding: 14px 0 0; flex: none; }
   header a { color: #000; text-decoration: none; font-family: "Tangerine", "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive;
              font-weight: 700; font-size: clamp(48px, 10vw, 96px); letter-spacing: .02em; line-height: 1; }
-  header .sub { margin: -4px 0 0; font-family: "Tangerine", "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive;
-                font-weight: 700; font-size: clamp(22px, 3.6vw, 34px); color: #555; letter-spacing: .03em; line-height: 1.1; }
+  header .sub { margin: 6px 0 0; font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif;
+                font-size: 13px; color: #666; letter-spacing: .08em; line-height: 1.1; }
   .corner { position: fixed; top: 12px; z-index: 5; display: flex; align-items: center; gap: 8px;
             font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; font-size: 11px; letter-spacing: .08em; color: #666; }
   .corner input { width: clamp(90px, 22vw, 180px); height: 10px; margin: 0; accent-color: #666; cursor: pointer; }
@@ -139,7 +139,7 @@ const KEY_COLOR = "#fafafa", KEY_PRESSED_COLOR = "#ffd9c2", KEY_OUTLINE = "#222"
 // Meow sound (pitch-shifted per note at load; falls back to a synth tone if unavailable)
 const MEOW_FILE = "meow.mp3";    // in IMG_DIR
 const SHIFT_LIB = "https://esm.sh/@audio/shift@1.4.0";
-const MEOW_BASE_FREQ = 870;      // measured pitch of the recording (~A5, 850-880 Hz)
+const MEOW_BASE_FREQ = 870;      // measured pitch of the recording (tools/calibrate_meow.py updates this)
 const MEOW_OCTAVE_SHIFT = 1;     // notes sound this many octaves above their name
 const MEOW_VOLUME = 0.45;      // default volume (slider starts here)
 
@@ -321,10 +321,11 @@ function playNote(k) {
     if (actx && meowBufs[k.i]) {
       const src = actx.createBufferSource(), g = actx.createGain();
       src.buffer = meowBufs[k.i]; g.gain.value = volume;
-      src.connect(g); g.connect(actx.destination); src.start(); return;
+      src.loop = true; src.connect(g); g.connect(actx.destination); src.start(); return src;
     }
   } catch (e) {}
   synth(k.freq);
+  return null;
 }
 function synth(freq) {                                   // last-resort fallback tone
   try {
@@ -336,7 +337,8 @@ function synth(freq) {                                   // last-resort fallback
 }
 function setKey(k, down) {
   if (k.down === down) return; k.down = down;
-  if (down) playNote(k); else cats[k.i].lastUp = performance.now();
+  if (down) k.voice = playNote(k);
+  else { if (k.voice) k.voice.loop = false; k.voice = null; cats[k.i].lastUp = performance.now(); }
 }
 const KEY_PAD = 12;
 let keySprites = null;
@@ -489,7 +491,7 @@ function resize() {
 }
 
 /* ---- input ---- */
-let mouse = null, pointerKey = null, hoverKey = null;
+let mouse = null, pointerKey = null, hoverKey = null, keyDrag = false;
 function keyAt(x, y) {
   const hit = k => x >= k.x && x <= k.x + k.w && y >= L.keysTop - 4 && y <= L.keysTop + k.h + KEY_DIP;
   return keys.find(k => k.black && hit(k)) || keys.find(k => !k.black && hit(k));
@@ -502,19 +504,27 @@ function overHead(c, m) {
   return ((m.x - cx) / (HEAD.rx * L.catW)) ** 2 + ((m.y - cy) / (HEAD.ry * L.catH)) ** 2 <= 1;
 }
 const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-canvas.addEventListener("pointermove", e => { mouse = pos(e); });
-canvas.addEventListener("pointerleave", () => { mouse = null; });
+function slideTo(k) {
+  if (k === pointerKey) return;
+  if (pointerKey) setKey(pointerKey, false);
+  pointerKey = k || null;
+  if (k) setKey(k, true);
+}
+canvas.addEventListener("pointermove", e => { mouse = pos(e); if (keyDrag) slideTo(keyAt(mouse.x, mouse.y)); });
+canvas.addEventListener("pointerleave", () => { mouse = null; if (keyDrag) slideTo(null); });
 canvas.addEventListener("pointerdown", e => {
   mouse = pos(e);
   const k = keyAt(mouse.x, mouse.y);
-  if (k) { pointerKey = k; setKey(k, true); return; }
+  if (k) { keyDrag = true; slideTo(k); return; }
   for (const c of cats) { const i = tailHit(c, mouse); if (i != null) { c.dragIdx = i; return; } }
   cats.forEach(c => { if (overHead(c, mouse)) c.patUntil = performance.now() + PAT_CLICK_MS; });
 });
-window.addEventListener("pointerup", () => {
-  if (pointerKey) { setKey(pointerKey, false); pointerKey = null; }
+const pointerEnd = () => {
+  keyDrag = false; slideTo(null);
   cats.forEach(c => { if (c.dragIdx != null) { c.dragIdx = null; if (c.tailKey) { c.tailKey = false; setKey(c.key, false); } } });
-});
+};
+window.addEventListener("pointerup", pointerEnd);
+window.addEventListener("pointercancel", pointerEnd);
 const boundKey = e => { const i = KEY_BINDINGS.indexOf(e.key.toLowerCase()); return i < 0 ? null : keys.find(k => k.midi === KEY_BINDING_MIDI[i]); };
 window.addEventListener("keydown", e => { if (e.repeat) return; const k = boundKey(e); if (k) setKey(k, true); });
 window.addEventListener("keyup", e => { const k = boundKey(e); if (k) setKey(k, false); });

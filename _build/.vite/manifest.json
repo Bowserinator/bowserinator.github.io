@@ -1,64 +1,63 @@
 {
-  "_AppPreview-DvZCwkH7.js": {
-    "file": "assets/AppPreview-DvZCwkH7.js",
+  "_AppPreview-BGraCKr5.css": {
+    "file": "assets/AppPreview-BGraCKr5.css",
+    "src": "_AppPreview-BGraCKr5.css"
+  },
+  "_AppPreview-BpFLrBFA.js": {
+    "file": "assets/AppPreview-BpFLrBFA.js",
     "name": "AppPreview",
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_SocialMeta-B467PARV.js",
-      "_PageTemplate-CaSlOrRb.js"
+      "_url-Cd1cuwbn.js",
+      "_SocialMeta-Qb3rvFYa.js",
+      "_PageTemplate-BbJ-W-tW.js"
     ],
     "css": [
-      "assets/AppPreview-soHorQ3X.css"
+      "assets/AppPreview-BGraCKr5.css"
     ]
-  },
-  "_AppPreview-soHorQ3X.css": {
-    "file": "assets/AppPreview-soHorQ3X.css",
-    "src": "_AppPreview-soHorQ3X.css"
-  },
-  "_ArtPost-Cw9488LP.css": {
-    "file": "assets/ArtPost-Cw9488LP.css",
-    "src": "_ArtPost-Cw9488LP.css"
   },
   "_HttpStatusCode-DjTx85av.js": {
     "file": "assets/HttpStatusCode-DjTx85av.js",
     "name": "HttpStatusCode"
   },
-  "_PageTemplate-CaSlOrRb.js": {
-    "file": "assets/PageTemplate-CaSlOrRb.js",
+  "_PageTemplate-BbJ-W-tW.js": {
+    "file": "assets/PageTemplate-BbJ-W-tW.js",
     "name": "PageTemplate",
     "imports": [
-      "_url-CwkAWp2R.js"
+      "_url-Cd1cuwbn.js"
     ],
     "css": [
-      "assets/PageTemplate-U56iuBkg.css"
+      "assets/PageTemplate-MyAIkH1I.css"
     ]
   },
-  "_PageTemplate-U56iuBkg.css": {
-    "file": "assets/PageTemplate-U56iuBkg.css",
-    "src": "_PageTemplate-U56iuBkg.css"
+  "_PageTemplate-MyAIkH1I.css": {
+    "file": "assets/PageTemplate-MyAIkH1I.css",
+    "src": "_PageTemplate-MyAIkH1I.css"
   },
-  "_PageTitle-B5kFoDQe.js": {
-    "file": "assets/PageTitle-B5kFoDQe.js",
+  "_PageTitle-Dw2EasTc.js": {
+    "file": "assets/PageTitle-Dw2EasTc.js",
     "name": "PageTitle",
     "imports": [
-      "_url-CwkAWp2R.js"
+      "_url-Cd1cuwbn.js"
     ]
   },
-  "_SocialMeta-B467PARV.js": {
-    "file": "assets/SocialMeta-B467PARV.js",
+  "_SocialMeta-Qb3rvFYa.js": {
+    "file": "assets/SocialMeta-Qb3rvFYa.js",
     "name": "SocialMeta",
     "imports": [
-      "_url-CwkAWp2R.js"
+      "_url-Cd1cuwbn.js"
     ]
   },
-  "_url-CwkAWp2R.js": {
-    "file": "assets/url-CwkAWp2R.js",
+  "_url-Cd1cuwbn.js": {
+    "file": "assets/url-Cd1cuwbn.js",
     "name": "url",
     "dynamicImports": [
       "generated/posts/altar-to-truth.json",
       "generated/posts/csp-shortcuts.json",
       "generated/posts/doorhinge-theorem.json",
       "generated/posts/flowers-for-ratatouille.json",
+      "generated/posts/fox-hime-summary.json",
+      "generated/posts/fox-hime-thoughts.json",
+      "generated/posts/fox-hime-zero-summary.json",
       "generated/posts/gandalf-ai.json",
       "generated/posts/ghost-fleet-translation.json",
       "generated/posts/google-foobar-solutions.json",
@@ -72,85 +71,103 @@
     ]
   },
   "generated/posts/altar-to-truth.json": {
-    "file": "assets/altar-to-truth-DqoaIX11.js",
+    "file": "assets/altar-to-truth-CG3nS4ND.js",
     "name": "altar-to-truth",
     "src": "generated/posts/altar-to-truth.json",
     "isDynamicEntry": true
   },
   "generated/posts/csp-shortcuts.json": {
-    "file": "assets/csp-shortcuts-BpZHTI7y.js",
+    "file": "assets/csp-shortcuts-Cz23PM7N.js",
     "name": "csp-shortcuts",
     "src": "generated/posts/csp-shortcuts.json",
     "isDynamicEntry": true
   },
   "generated/posts/doorhinge-theorem.json": {
-    "file": "assets/doorhinge-theorem-DgQXhvPa.js",
+    "file": "assets/doorhinge-theorem-DX9eRAY2.js",
     "name": "doorhinge-theorem",
     "src": "generated/posts/doorhinge-theorem.json",
     "isDynamicEntry": true
   },
   "generated/posts/flowers-for-ratatouille.json": {
-    "file": "assets/flowers-for-ratatouille-BEo6EFuh.js",
+    "file": "assets/flowers-for-ratatouille-DsowtbxK.js",
     "name": "flowers-for-ratatouille",
     "src": "generated/posts/flowers-for-ratatouille.json",
     "isDynamicEntry": true
   },
+  "generated/posts/fox-hime-summary.json": {
+    "file": "assets/fox-hime-summary-KuhAG-XV.js",
+    "name": "fox-hime-summary",
+    "src": "generated/posts/fox-hime-summary.json",
+    "isDynamicEntry": true
+  },
+  "generated/posts/fox-hime-thoughts.json": {
+    "file": "assets/fox-hime-thoughts-Bi-A6EsY.js",
+    "name": "fox-hime-thoughts",
+    "src": "generated/posts/fox-hime-thoughts.json",
+    "isDynamicEntry": true
+  },
+  "generated/posts/fox-hime-zero-summary.json": {
+    "file": "assets/fox-hime-zero-summary-9KIzSP45.js",
+    "name": "fox-hime-zero-summary",
+    "src": "generated/posts/fox-hime-zero-summary.json",
+    "isDynamicEntry": true
+  },
   "generated/posts/gandalf-ai.json": {
-    "file": "assets/gandalf-ai-CMhX2mL5.js",
+    "file": "assets/gandalf-ai-Cy5y9RXd.js",
     "name": "gandalf-ai",
     "src": "generated/posts/gandalf-ai.json",
     "isDynamicEntry": true
   },
   "generated/posts/ghost-fleet-translation.json": {
-    "file": "assets/ghost-fleet-translation-DHKDDBEx.js",
+    "file": "assets/ghost-fleet-translation-y5VWE6vA.js",
     "name": "ghost-fleet-translation",
     "src": "generated/posts/ghost-fleet-translation.json",
     "isDynamicEntry": true
   },
   "generated/posts/google-foobar-solutions.json": {
-    "file": "assets/google-foobar-solutions-BmS_XR-R.js",
+    "file": "assets/google-foobar-solutions-D4EBxwr0.js",
     "name": "google-foobar-solutions",
     "src": "generated/posts/google-foobar-solutions.json",
     "isDynamicEntry": true
   },
   "generated/posts/incompatible-festivals.json": {
-    "file": "assets/incompatible-festivals-BvTXMC_n.js",
+    "file": "assets/incompatible-festivals-B7GdFdMg.js",
     "name": "incompatible-festivals",
     "src": "generated/posts/incompatible-festivals.json",
     "isDynamicEntry": true
   },
   "generated/posts/leetcode-poor-pigs.json": {
-    "file": "assets/leetcode-poor-pigs-BU-6OES-.js",
+    "file": "assets/leetcode-poor-pigs-7cNdfOO_.js",
     "name": "leetcode-poor-pigs",
     "src": "generated/posts/leetcode-poor-pigs.json",
     "isDynamicEntry": true
   },
   "generated/posts/programmer-optilcal-illusion.json": {
-    "file": "assets/programmer-optilcal-illusion-C8xBLfbW.js",
+    "file": "assets/programmer-optilcal-illusion-B8mjZziN.js",
     "name": "programmer-optilcal-illusion",
     "src": "generated/posts/programmer-optilcal-illusion.json",
     "isDynamicEntry": true
   },
   "generated/posts/python-int.json": {
-    "file": "assets/python-int-BbghBHjT.js",
+    "file": "assets/python-int-D3y_kn5I.js",
     "name": "python-int",
     "src": "generated/posts/python-int.json",
     "isDynamicEntry": true
   },
   "generated/posts/rooting-y700.json": {
-    "file": "assets/rooting-y700-CHG4-AVE.js",
+    "file": "assets/rooting-y700-f1DFJ390.js",
     "name": "rooting-y700",
     "src": "generated/posts/rooting-y700.json",
     "isDynamicEntry": true
   },
   "generated/posts/simple-calc-parser.json": {
-    "file": "assets/simple-calc-parser-CZAsKme1.js",
+    "file": "assets/simple-calc-parser-BgqLEuqN.js",
     "name": "simple-calc-parser",
     "src": "generated/posts/simple-calc-parser.json",
     "isDynamicEntry": true
   },
   "generated/posts/what-has-passed-shall-in-kinder-light-appear.json": {
-    "file": "assets/what-has-passed-shall-in-kinder-light-appear-VgcIL3dv.js",
+    "file": "assets/what-has-passed-shall-in-kinder-light-appear-B2AM7b64.js",
     "name": "what-has-passed-shall-in-kinder-light-appear",
     "src": "generated/posts/what-has-passed-shall-in-kinder-light-appear.json",
     "isDynamicEntry": true
@@ -622,116 +639,116 @@
     "isDynamicEntry": true
   },
   "src/routes/[...404].jsx?pick=default&pick=$css": {
-    "file": "assets/_...404_-BgnibX6l.js",
+    "file": "assets/_...404_-DqqEUIKe.js",
     "name": "_...404_",
     "src": "src/routes/[...404].jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_SocialMeta-B467PARV.js",
+      "_url-Cd1cuwbn.js",
+      "_SocialMeta-Qb3rvFYa.js",
       "_HttpStatusCode-DjTx85av.js",
-      "_PageTemplate-CaSlOrRb.js"
+      "_PageTemplate-BbJ-W-tW.js"
     ]
   },
   "src/routes/apps.jsx?pick=default&pick=$css": {
-    "file": "assets/apps-_OgARGG7.js",
+    "file": "assets/apps-BwOn_v6c.js",
     "name": "apps",
     "src": "src/routes/apps.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_SocialMeta-B467PARV.js",
-      "_PageTemplate-CaSlOrRb.js",
-      "_PageTitle-B5kFoDQe.js",
-      "_AppPreview-DvZCwkH7.js"
+      "_url-Cd1cuwbn.js",
+      "_SocialMeta-Qb3rvFYa.js",
+      "_PageTemplate-BbJ-W-tW.js",
+      "_PageTitle-Dw2EasTc.js",
+      "_AppPreview-BpFLrBFA.js"
     ]
   },
   "src/routes/art.jsx?pick=default&pick=$css": {
-    "file": "assets/art-C7oPZIy8.js",
+    "file": "assets/art-CLNaNfAC.js",
     "name": "art",
     "src": "src/routes/art.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_PageTitle-B5kFoDQe.js",
-      "_PageTemplate-CaSlOrRb.js"
+      "_url-Cd1cuwbn.js",
+      "_PageTitle-Dw2EasTc.js",
+      "_PageTemplate-BbJ-W-tW.js"
     ],
     "css": [
-      "assets/ArtPost-Cw9488LP.css"
+      "assets/art-Cw9488LP.css"
     ]
   },
   "src/routes/blog/[slug].jsx?pick=default&pick=$css": {
-    "file": "assets/_slug_-D34YM83w.js",
+    "file": "assets/_slug_-BAWKiQUN.js",
     "name": "_slug_",
     "src": "src/routes/blog/[slug].jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_SocialMeta-B467PARV.js",
+      "_url-Cd1cuwbn.js",
+      "_SocialMeta-Qb3rvFYa.js",
       "_HttpStatusCode-DjTx85av.js",
-      "_PageTemplate-CaSlOrRb.js",
-      "_PageTitle-B5kFoDQe.js"
+      "_PageTemplate-BbJ-W-tW.js",
+      "_PageTitle-Dw2EasTc.js"
     ],
     "css": [
-      "assets/_slug_-D7mrfTUN.css"
+      "assets/_slug_-_Q5QtFTv.css"
     ]
   },
   "src/routes/blog/index.jsx?pick=default&pick=$css": {
-    "file": "assets/index-BsUvp8Mm.js",
+    "file": "assets/index-PK8krGwA.js",
     "name": "index",
     "src": "src/routes/blog/index.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_SocialMeta-B467PARV.js",
-      "_PageTemplate-CaSlOrRb.js",
-      "_PageTitle-B5kFoDQe.js"
+      "_url-Cd1cuwbn.js",
+      "_SocialMeta-Qb3rvFYa.js",
+      "_PageTemplate-BbJ-W-tW.js",
+      "_PageTitle-Dw2EasTc.js"
     ],
     "css": [
       "assets/index-9Eolt_nn.css"
     ]
   },
   "src/routes/index.jsx?pick=default&pick=$css": {
-    "file": "assets/index-BbSuPpM8.js",
+    "file": "assets/index-Zlb7B8lj.js",
     "name": "index",
     "src": "src/routes/index.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_PageTemplate-CaSlOrRb.js"
+      "_url-Cd1cuwbn.js",
+      "_PageTemplate-BbJ-W-tW.js"
     ],
     "css": [
-      "assets/ArtPost-Cw9488LP.css"
+      "assets/index-B5YBHEcQ.css"
     ]
   },
   "src/routes/translation.jsx?pick=default&pick=$css": {
-    "file": "assets/translation-C68jL6ak.js",
+    "file": "assets/translation-iW-ryL-R.js",
     "name": "translation",
     "src": "src/routes/translation.jsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_url-CwkAWp2R.js",
-      "_PageTemplate-CaSlOrRb.js",
-      "_PageTitle-B5kFoDQe.js",
-      "_AppPreview-DvZCwkH7.js",
-      "_SocialMeta-B467PARV.js"
+      "_url-Cd1cuwbn.js",
+      "_PageTemplate-BbJ-W-tW.js",
+      "_PageTitle-Dw2EasTc.js",
+      "_AppPreview-BpFLrBFA.js",
+      "_SocialMeta-Qb3rvFYa.js"
     ]
   },
   "virtual:$vinxi/handler/client": {
-    "file": "assets/client-Dp3z2BLR.js",
+    "file": "assets/client-D2EWr3b3.js",
     "name": "client",
     "src": "virtual:$vinxi/handler/client",
     "isEntry": true,
     "imports": [
-      "_SocialMeta-B467PARV.js",
-      "_url-CwkAWp2R.js",
+      "_SocialMeta-Qb3rvFYa.js",
+      "_url-Cd1cuwbn.js",
       "_HttpStatusCode-DjTx85av.js"
     ],
     "dynamicImports": [
@@ -745,7 +762,7 @@
       "src/lib/izuna-art.js"
     ],
     "css": [
-      "assets/client-DrsQgwBl.css"
+      "assets/client-D_xlDhif.css"
     ],
     "assets": [
       "assets/KaTeX_AMS-Regular-BQhdFMY1.woff2",

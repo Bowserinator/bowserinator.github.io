@@ -111,4 +111,22 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://bowserinator.github.io/blog/fox-hime-thoughts</loc>
+    <lastmod>2021-04-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://bowserinator.github.io/blog/fox-hime-summary</loc>
+    <lastmod>2021-04-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://bowserinator.github.io/blog/fox-hime-zero-summary</loc>
+    <lastmod>2021-04-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
