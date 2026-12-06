@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <title>Bowserinator's Website – art</title>
+    <link>https://bowserinator.github.io/</link>
+    <description>My apps, blog, and other random stuff</description>
+    <language>en</language>
+    <generator>bloggen</generator>
+    <lastBuildDate>Sun, 01 Feb 2026 00:00:00 +0000</lastBuildDate>
+    <atom:link href="https://bowserinator.github.io/feeds/tags/art.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>My Clip Studio Paint Shortcuts</title>
+      <link>https://bowserinator.github.io/blog/csp-shortcuts</link>
+      <guid isPermaLink="true">https://bowserinator.github.io/blog/csp-shortcuts</guid>
+      <pubDate>Sun, 01 Feb 2026 00:00:00 +0000</pubDate>
+      <description />
+      <author>Bowserinator</author>
+      <category>art</category>
+      <content:encoded>&lt;!-- Long row padding required &gt; 72 char so pandoc col width works --&gt;
+&lt;div class="table-wrap"&gt;&lt;table&gt;
+&lt;colgroup&gt;
+&lt;col style="width: 25%"/&gt;
+&lt;col style="width: 75%"/&gt;
+&lt;/colgroup&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Shortcut&lt;/th&gt;
+&lt;th&gt;Desc&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;New Layer&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;2&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Brightness / Contrast&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;3&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Hue / Saturation / Luminosity&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;4&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Tone Curve&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;5&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Color Balance&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;6&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Levels&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + 1&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;New Layer Folder&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + 2&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Clip Layer&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Ctrl + G&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;New folder + make layer in it&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Ctrl + E&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Merge Below&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Ctrl + Shift + W&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Move Layer Up&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Ctrl + Shift + D&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Move Layer Down&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + A&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Alpha Lock&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + N&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Change Layer Name&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + H&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Hide Layer&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + W&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Move Up 1 Layer&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + S&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Move Down 1 Layer&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + B&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Duplicate&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + R&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Reset Rotation&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Shift + E&lt;/code&gt; / &lt;code&gt;Shift + Q&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Change Brush Size&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;B&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Pen / Brush&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;J&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Liquify / Blend&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;E&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Eraser&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;F&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Fill&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;L&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Line Tool&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;S&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Lasso Fill&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;C&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Transparent Color&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;</content:encoded>
+    </item>
+  </channel>
+</rss>

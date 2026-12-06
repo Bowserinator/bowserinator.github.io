@@ -1,0 +1,1 @@
+import{e,x as t,y as a}from"./url-Bf3UrD-H.js";/* empty css                */import{P as r}from"./PageTemplate-G6cRdHRy.js";var o=a("<div class=content><h1>Bowserinator</h1><p>TODO: actually put an about me here");function s(m){return e(r,{get children(){return t(o)}})}export{s as default};

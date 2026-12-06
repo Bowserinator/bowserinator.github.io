@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cat Organ</title>
+<meta name="description" content="It's a cat organ!">
+<meta name="theme-color" content="#fcfbf8">
+<meta name="author" content="Cat Organ">
+<link rel="icon" href="img/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cat Organ">
+<meta property="og:description" content="It's a cat organ!">
+<meta property="og:image" content="img/thumbnail.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cat Organ">
+<meta name="twitter:description" content="It's a cat organ!">
+<meta name="twitter:image" content="img/thumbnail.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Tangerine:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #fcfbf8; color: #000; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  header { text-align: center; padding: 14px 0 0; flex: none; }
+  header a { color: #000; text-decoration: none; font-family: "Tangerine", "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive;
+             font-weight: 700; font-size: clamp(48px, 10vw, 96px); letter-spacing: .02em; line-height: 1; }
+  header .sub { margin: -4px 0 0; font-family: "Tangerine", "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive;
+                font-weight: 700; font-size: clamp(22px, 3.6vw, 34px); color: #555; letter-spacing: .03em; line-height: 1.1; }
+  .corner { position: fixed; top: 12px; z-index: 5; display: flex; align-items: center; gap: 8px;
+            font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; font-size: 11px; letter-spacing: .08em; color: #666; }
+  .corner input { width: clamp(90px, 22vw, 180px); height: 10px; margin: 0; accent-color: #666; cursor: pointer; }
+  .corner a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .corner a:hover { color: #000; }
+  header .sub button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline;
+                       text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  header .sub button:hover { color: #000; }
+  #midiModal { position: fixed; inset: 0; background: rgba(252,251,248,.85); display: none; align-items: center; justify-content: center; z-index: 10; }
+  #midiModal.open { display: flex; }
+  #midiModal .card { background: #fff; border: 1px solid #bbb; box-shadow: 0 8px 30px rgba(0,0,0,.15); padding: 18px 20px; max-height: 70vh; overflow: auto; min-width: 280px; max-width: 90vw;
+                     font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; }
+  #midiModal h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: .06em; }
+  #midiModal .card button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; padding: 7px 10px; margin: 4px 0; background: #f4f4f2; border: 1px solid #ccc; cursor: pointer; }
+  #midiModal .card button:hover { background: #eaeae7; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  * { scrollbar-width: thin; scrollbar-color: #bbb transparent; }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #bbb; border: 2px solid #fff; }
+    ::-webkit-scrollbar-thumb:hover { background: #999; }
+  }
+  #midiModal .trk { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 7px 10px; margin: 4px 0; background: #f4f4f2; border: 1px solid #ccc; cursor: pointer; }
+  #midiModal .trk:hover { background: #eaeae7; }
+  #midiModal .trk input { margin: 0; accent-color: #666; }
+  #midiModal .actions { display: flex; gap: 8px; margin-top: 10px; }
+  #midiModal .actions button { margin: 0; text-align: center; }
+  #midiModal .actions button:disabled { opacity: .45; cursor: default; }
+  #loader { position: fixed; inset: 0; z-index: 20; background: #fcfbf8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+            font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; font-size: 13px; letter-spacing: .08em; color: #666; }
+  #loader.done { display: none; }
+  #loader .bar { width: min(320px, 70vw); height: 6px; border: 1px solid #bbb; background: #fff; }
+  #loader .bar i { display: block; height: 100%; width: 0; background: #666; transition: width .1s; }
+</style>
+</head>
+<body>
+<div id="loader"><div class="bar"><i id="loadBar"></i></div><div id="loadMsg">Loading images...</div></div>
+<header><a id="title" href="https://en.wikipedia.org/wiki/Cat_organ" target="_blank" rel="noopener noreferrer">Cat Organ</a>
+  <p class="sub">By Bowserinator <span aria-hidden="true">&middot;</span> <button id="midiBtn" type="button">Upload Midi</button><input id="midiFile" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden></p>
+</header>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="midiModal"><div class="card"><h2>Pick tracks</h2><div id="midiTracks"></div></div></div>
+<div class="corner" style="left: 12px"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume"></div>
+<div class="corner" style="right: 12px"><a id="modeLink"></a></div>
+
+<script src="https://colxi.info/midi-parser-js/src/main.js"></script>
+<script type="module">
+/* ================= CONFIG (everything tweakable lives here) ================= */
+const IMG_DIR = "img/";
+const IMAGES = {
+  pen: "pen.png", sleep: "sleep.png", smile: "smile-1.png", scared: "scared.png", scream: "scream.png", pat: "pat.png",
+  smileEyes: "smile-eyes.png", scaredEyes: "scared-eyes.png",
+};
+// holes: centre of each transparent hole in BASE-image pixels. src: crop of each eye in the EYE image pixels.
+// eyeScale: eye sprite size multiplier (in base-image pixels per source pixel; 1 = same pixel size as the base art).
+// moveRadius: max travel of the eyes, in BASE-image pixels.
+const POSES = {
+  smile:  { base: "smile",  eyes: "smileEyes",  eyeScale: 1.0, moveRadius: 38,
+            holes: [[520, 1120], [1030, 1120]],
+            src: [{x:160,y:125,w:160,h:212}, {x:680,y:125,w:150,h:212}] },
+  scared: { base: "scared", eyes: "scaredEyes", eyeScale: 1.0, moveRadius: 44,
+            holes: [[520, 1120], [1030, 1120]],
+            src: [{x:225,y:190,w:100,h:140}, {x:685,y:190,w:105,h:140}] },
+  scream: { base: "scream" },
+  pat:    { base: "pat" },
+  sleep:  { base: "sleep" },          // no eyes layer
+};
+const EYE_FOLLOW_DIST = 0.8;     // cursor distance (x cat height) at which eyes reach full move radius
+const EYE_SMOOTH = 0.2;
+
+// Cats (one per key)
+const CAT_HEIGHT_RATIO = 0.27;   // cat height as ratio of canvas height (smaller = smaller cats)
+const CAT_SPACING_RATIO = 1.12;  // horizontal distance between cats, as multiple of cat width  <-- spacing
+const PEN_WIDTH_RATIO = 1.05;    // pen width relative to cat width
+const PEN_Y_OFFSET = 0.02;       // shift pen down (ratio of cat height)
+const CAT_GAP_RATIO = 0.28;      // space between cat bottoms and key tops (ratio of canvas height)
+const HEAD = { cx: 0.5, cy: 0.32, rx: 0.45, ry: 0.2 };
+
+// Behaviour
+const SCARE_CAT_RADIUS = 0.6;    // mouse closer than this (x cat height) to a cat centre -> that cat is scared
+const KEY_REALIZE_MS = 1000;    // mouse must rest ON her piano key this long before she gets scared
+const PAT_HOVER_MS = 1000;
+const PAT_CLICK_MS = 1500;
+const SCREAM_HOLD_MS = 350;
+const SCARE_DELAY_MS = 250;     // mouse must stay near this long before she gets scared (bottom half of cat only)
+const SLEEPERS_SCARED_MS = 2000;       // when any cat screams, sleeping cats wake scared for this long
+const SCARED_AFTER_SCREAM_MS = 1500;   // stay scared this long after screaming
+const FADE_MS = 200;            // cross-fade between poses
+const FADE_SCREAM_MS = 80;      // cross-fade when switching TO scream
+const PITCH_SCALE = 0.98;       // size multiplier per step (higher pitch = smaller); anchored at the tail base
+const PITCH_SCALE_SPAN = 9;     // number of steps from the lowest to the highest cat
+
+// Keys
+const FULL = new URLSearchParams(location.search).has("full");   // full 88-key piano
+const CAT_ROWS = FULL ? 4 : 1;                  // cats are laid out in this many rows
+const CAT_ROW_PITCH_RATIO = 0.9;                // vertical distance between rows, as multiple of cat height
+const FULL_CAT_GAP_RATIO = 0.08;                // CAT_GAP_RATIO for the full piano
+const KEY_RANGE = FULL ? [21, 108] : [57, 72];                   // MIDI numbers of the lowest and highest key (the short layout has white keys only)
+const KEY_BINDINGS = "asdfghjkl;".split("");
+const KEY_BINDING_MIDI = [57, 59, 60, 62, 64, 65, 67, 69, 71, 72];   // MIDI numbers played by KEY_BINDINGS
+const KEY_WIDTH = 54, KEY_GAP = 6;               // px  <-- key spacing
+const FULL_KEY_GAP = 1;
+const BLACK_KEY_WIDTH_RATIO = 0.6, BLACK_KEY_HEIGHT_RATIO = 0.62;   // relative to a white key
+const KEY_HEIGHT = 110, KEY_DIP = 16, KEY_BOTTOM_PAD = 14;
+const KEY_COLOR = "#fafafa", KEY_PRESSED_COLOR = "#ffd9c2", KEY_OUTLINE = "#222";
+
+// Meow sound (pitch-shifted per note at load; falls back to a synth tone if unavailable)
+const MEOW_FILE = "meow.mp3";    // in IMG_DIR
+const SHIFT_LIB = "https://esm.sh/@audio/shift@1.4.0";
+const MEOW_BASE_FREQ = 870;      // measured pitch of the recording (~A5, 850-880 Hz)
+const MEOW_OCTAVE_SHIFT = 1;     // notes sound this many octaves above their name
+const MEOW_VOLUME = 0.45;      // default volume (slider starts here)
+
+// MIDI playback
+const MIDI_KEY_HOLD_MS = 160;    // how long each key stays down per MIDI note
+const MIDI_LEAD_IN_MS = 400;     // pause before the song starts
+
+// Skeuomorphic touches
+const SHADOW_COLOR = "rgba(25, 25, 30, 0.1)";   // very faint
+const SHADOW_BLUR_RATIO = 0.03;                 // blur radius as ratio of cat height
+const SHADOW_OFFSET_RATIO = 0.04;               // y offset as ratio of cat height
+const KEY_FONT = '700 13px "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif';
+const KEY_LABEL_COLOR = "#222";
+const WOOD_TOP = "#2c2e31", WOOD_BOTTOM = "#0c0d0e";   // key bed (graphite -> black)
+
+// Note labels above each cat
+const NOTE_LABEL_FONT = '700 15px "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif';
+const NOTE_LABEL_COLOR = "rgba(50, 45, 40, 0.3)";   // faint
+const NOTE_LABEL_GAP = 10;                          // px above the cat's head/ears
+
+// Sleep
+const SLEEP_MIN_MS = 5000, SLEEP_MAX_MS = 25000;   // a cat idling in smile falls asleep after a random time in this range
+const WAKE_MIN_MS = 10000, WAKE_MAX_MS = 25000;     // after being woken from sleep, stay awake this long
+const randWake = () => WAKE_MIN_MS + Math.random() * (WAKE_MAX_MS - WAKE_MIN_MS);
+const randSleep = () => SLEEP_MIN_MS + Math.random() * (SLEEP_MAX_MS - SLEEP_MIN_MS);
+const ZZZ_RATE = 2.1;            // Z's per second per sleeping cat
+const ZZZ_LIFE = 1.3;            // seconds
+const ZZZ_RISE = 0.28;           // rise speed, cat heights per second
+const ZZZ_DRIFT = 0.05;          // sideways curve strength, cat widths (grows with age^1.6)
+const ZZZ_SIZE = 0.075;          // glyph size, ratio of cat height (grows slightly with age)
+const ZZZ_FADE_IN = 0.2;         // seconds
+const ZZZ_COLOR = "95, 110, 150", ZZZ_MAX_ALPHA = 0.75;
+const ZZZ_FONT = 'italic 700 {S}px "Cinzel Decorative", Georgia, serif';
+
+// Pat hearts
+const HEART_RATE = 6;            // hearts per second per patted cat
+const HEART_LIFE = 1.4;          // seconds
+const HEART_FADE_IN = 0.12;      // seconds to fade in (quick)
+const HEART_RISE = 0.45;         // rise speed, cat heights per second
+const HEART_SIZE = 0.055;        // heart size, ratio of cat height (randomised 0.7-1.2x)
+const HEART_SWAY = 0.06;         // horizontal sway, ratio of cat width
+const HEART_COLOR = "255, 140, 175", HEART_MAX_ALPHA = 0.9;
+
+// Tail (spring chain) & string
+const TAIL_COLOR = "#FFA378", TAIL_OUTLINE = "#333";
+const TAIL_SEGMENTS = 10;
+const TAIL_LENGTH_RATIO = 0.35;  // of distance from tail root to key tops
+const TAIL_ROOT_Y = -0.03;       // root y relative to cat bottom (ratio of cat height)
+const TAIL_WIDTH_RATIO = 0.10;   // relative to cat width
+const TAIL_TIP_WIDTH = 0.85;   // tip width as fraction of base (1 = constant width)
+const TAIL_GRAVITY = 900, TAIL_DAMPING = 0.99, TAIL_ITERATIONS = 6;
+const TAIL_STIFFNESS = 0.25;    // 0..1 segment rigidity: lower = springier / stretchier
+const TAIL_GRAB_PAD = 12;        // px extra grab area around the tail for dragging
+const TAIL_TRIGGER_STRETCH = 1.35; // dragging the tail past this stretch ratio plays its note
+const TAIL_PULL = 3500, TAIL_IDLE_SWAY = 60;
+const TAIL_CURL_SEGMENTS = 3;    // how many end segments form the "3" curl
+const TAIL_CURL_AMP = 0.09;      // curl bulge, ratio of cat width
+const STRING_COLOR = "#aaa", STRING_WIDTH = 1.5;
+
+/* ================= implementation ================= */
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const imgs = {};
+let W = 0, H = 0, L = {}, DPR = 1;
+
+// make sure the title opens in a new tab even inside sandboxed frames
+document.getElementById("title").addEventListener("click", e => {
+  e.preventDefault(); window.open(e.currentTarget.href, "_blank", "noopener,noreferrer");
+});
+
+const modeLink = document.getElementById("modeLink");
+modeLink.textContent = FULL ? "Mini piano" : "Full piano"; modeLink.href = FULL ? "?" : "?full";
+
+function loadImages(onEach) {
+  return Promise.all(Object.entries(IMAGES).map(([k, f]) => new Promise(res => {
+    const im = new Image(); im.onload = im.onerror = () => { onEach(); res(); }; im.src = IMG_DIR + f; imgs[k] = im;
+  })));
+}
+const ok = im => im && im.complete && im.naturalWidth > 0;
+
+const CAT_SHADOWS = !FULL;
+const scaledCache = new Map();
+function resample(src, w, h) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(src, 0, 0, w, h); return c;
+}
+/* im downscaled to ~s device pixels per source pixel; fx/fy convert source coordinates into the result's. */
+function scaled(im, s) {
+  if (s >= 0.6) return { c: im, fx: 1, fy: 1 };
+  const hit = scaledCache.get(im);
+  if (hit && Math.abs(hit.s - s) < 0.02 * s) return hit.r;
+  const tw = Math.max(1, Math.round(im.naturalWidth * s)), th = Math.max(1, Math.round(im.naturalHeight * s));
+  let c = im, w = im.naturalWidth, h = im.naturalHeight;
+  while (w / 2 >= tw && h / 2 >= th) { w = Math.ceil(w / 2); h = Math.ceil(h / 2); c = resample(c, w, h); }
+  const r = { c: resample(c, tw, th), fx: tw / im.naturalWidth, fy: th / im.naturalHeight };
+  scaledCache.set(im, { s, r }); return r;
+}
+
+function setShadow(blur, oy, color = SHADOW_COLOR) {
+  if (!CAT_SHADOWS) { ctx.shadowColor = "transparent"; ctx.shadowBlur = ctx.shadowOffsetX = ctx.shadowOffsetY = 0; return; }
+  ctx.shadowColor = color; ctx.shadowBlur = blur * DPR; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = oy * DPR;
+}
+/* drawCat(ctx, x, bottomY, height, {pose, prevPose, fade, look}) : x = centre, bottomY = pen bottom, height = cat height.
+   Everything (eyes, pen) scales with height. look = eye offset ratio (-1..1). prevPose is cross-faded into pose (fade 0..1). */
+function drawPose(ctx, name, x, bottomY, height, look, alpha) {
+  const pose = POSES[name] || POSES.smile, base = imgs[pose.base]; if (!ok(base)) return;
+  const k = height / base.naturalHeight, w = base.naturalWidth * k, left = x - w / 2, top = bottomY - height;
+  const bs = scaled(base, k * DPR);
+  ctx.globalAlpha = alpha;
+  // 1) base's shadow only (drawn far off-canvas, shadow offset pulls it back), so it lands UNDER the eyes
+  const sh = { c: ctx.shadowColor, b: ctx.shadowBlur, y: ctx.shadowOffsetY }, OFF = 10000;
+  if (CAT_SHADOWS) {
+    ctx.shadowOffsetX = OFF * ctx.getTransform().a;
+    ctx.drawImage(bs.c, left - OFF, top, w, height);
+  }
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+  // 2) eyes, then 3) base without any shadow
+  if (pose.eyes && ok(imgs[pose.eyes])) {
+    const es = scaled(imgs[pose.eyes], k * pose.eyeScale * DPR);
+    pose.holes.forEach(([hx, hy], i) => {
+      const s = pose.src[i], dw = s.w * pose.eyeScale * k, dh = s.h * pose.eyeScale * k;
+      const cx = left + (hx + look.x * pose.moveRadius) * k, cy = top + (hy + look.y * pose.moveRadius) * k;
+      ctx.drawImage(es.c, s.x * es.fx, s.y * es.fy, s.w * es.fx, s.h * es.fy, cx - dw / 2, cy - dh / 2, dw, dh);
+    });
+  }
+  ctx.drawImage(bs.c, left, top, w, height);
+  ctx.shadowColor = sh.c; ctx.shadowBlur = sh.b; ctx.shadowOffsetY = sh.y;   // restore for the pen
+  ctx.globalAlpha = 1;
+}
+function drawCat(ctx, x, bottomY, height, opts = {}) {
+  const look = opts.look || { x: 0, y: 0 }, fade = opts.fade == null ? 1 : opts.fade;
+  ctx.save(); setShadow(height * SHADOW_BLUR_RATIO, height * SHADOW_OFFSET_RATIO);
+  if (opts.prevPose && fade < 1) drawPose(ctx, opts.prevPose, x, bottomY, height, look, 1);
+  drawPose(ctx, opts.pose || "smile", x, bottomY, height, look, opts.prevPose ? fade : 1);
+  const pen = imgs.pen, w = (imgs.smile.naturalWidth || 1) * height / (imgs.smile.naturalHeight || 1);
+  if (ok(pen)) {
+    const pw = w * PEN_WIDTH_RATIO, ph = pw * pen.naturalHeight / pen.naturalWidth;
+    ctx.drawImage(scaled(pen, pw / pen.naturalWidth * DPR).c, x - pw / 2, bottomY - ph + PEN_Y_OFFSET * height, pw, ph);
+  }
+  ctx.restore();
+}
+
+/* ---- keys + cats (index i of each match) ---- */
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
+const keys = [];
+for (let m = KEY_RANGE[0]; m <= KEY_RANGE[1]; m++) {
+  if (!FULL && isBlack(m)) continue;
+  const black = isBlack(m), name = NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+  keys.push({ midi: m, name, label: !FULL || /^C\d/.test(name) ? name : "", freq: 440 * 2 ** ((m - 69) / 12), black, i: keys.length,
+              press: 0, down: false, x: 0, w: 0, h: KEY_HEIGHT * (black ? BLACK_KEY_HEIGHT_RATIO : 1) });
+}
+const cats = keys.map((k, i) => ({ i, key: k, sc: PITCH_SCALE ** (i * PITCH_SCALE_SPAN / Math.max(1, keys.length - 1)), x: 0, tail: [], look: { x: 0, y: 0 }, headSince: null, smileSince: performance.now(), sleepAfter: randSleep(), scareSince: null, scaredUntil: 0, keySince: null, fadeMs: FADE_MS, patUntil: 0, lastUp: -1e9, pose: "smile", prevPose: "smile", fade: 1, dragIdx: null, tailKey: false, curlDir: Math.random() < 0.5 ? -1 : 1 }));
+const keyAttach = k => ({ x: k.x + k.w / 2, y: L.keysTop + k.press * KEY_DIP });
+
+let actx = null, volume = MEOW_VOLUME;
+const meowBufs = [];
+const volSlider = document.getElementById("vol");
+volSlider.value = volume; volSlider.addEventListener("input", () => { volume = +volSlider.value; });
+try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+const tick = () => new Promise(r => setTimeout(r));
+async function loadMeows(onNote) {
+  const buf = await actx.decodeAudioData(await (await fetch(IMG_DIR + MEOW_FILE)).arrayBuffer());
+  const { transient } = await import(SHIFT_LIB);
+  const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+  for (let i = 0; i < keys.length; i++) {
+    onNote(i);
+    await tick();
+    try {
+      const out = transient(chans, { semitones: 12 * Math.log2(keys[i].freq * 2 ** MEOW_OCTAVE_SHIFT / MEOW_BASE_FREQ) });
+      const nb = actx.createBuffer(out.length, out[0].length, buf.sampleRate);
+      out.forEach((ch, c) => nb.copyToChannel(ch, c));
+      meowBufs[i] = nb;
+    } catch (e) {}
+  }
+}
+function playNote(k) {
+  try {
+    if (actx && actx.state === "suspended") actx.resume();
+    if (actx && meowBufs[k.i]) {
+      const src = actx.createBufferSource(), g = actx.createGain();
+      src.buffer = meowBufs[k.i]; g.gain.value = volume;
+      src.connect(g); g.connect(actx.destination); src.start(); return;
+    }
+  } catch (e) {}
+  synth(k.freq);
+}
+function synth(freq) {                                   // last-resort fallback tone
+  try {
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type = "triangle"; o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * volume, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+    o.start(t); o.stop(t + 1.25);
+  } catch (e) {}
+}
+function setKey(k, down) {
+  if (k.down === down) return; k.down = down;
+  if (down) playNote(k); else cats[k.i].lastUp = performance.now();
+}
+const KEY_PAD = 12;
+let keySprites = null;
+function paintKey(g, w, h, black, down) {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  if (black) {
+    gr.addColorStop(0, down ? "#2b2b2e" : "#3c3c40"); gr.addColorStop(0.85, down ? "#111113" : "#1b1b1e"); gr.addColorStop(1, "#050505");
+  } else {
+    gr.addColorStop(0, down ? "#ececea" : "#ffffff"); gr.addColorStop(0.76, down ? "#e2e2e0" : "#f3f3f1");
+    gr.addColorStop(0.78, down ? "#d8d8d6" : "#e6e6e4"); gr.addColorStop(1, down ? "#bdbdbb" : "#cfcfcd");
+  }
+  g.save(); g.shadowColor = "rgba(0,0,0,0.4)"; g.shadowBlur = 5 * DPR; g.shadowOffsetY = 4 * DPR; g.fillStyle = gr; g.fillRect(0, 0, w, h); g.restore();
+  g.lineWidth = 1; g.strokeStyle = "rgba(30,30,32,0.6)"; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+  if (black) { g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(2, 2, w - 4, h * 0.78); return; }
+  g.strokeStyle = "rgba(255,255,255,0.9)";                       // left bevel highlight
+  g.beginPath(); g.moveTo(2, 1); g.lineTo(2, h * 0.76); g.stroke();
+  g.strokeStyle = "rgba(90,90,95,0.3)";                          // right bevel shade + front lip line
+  g.beginPath(); g.moveTo(w - 2.5, 1); g.lineTo(w - 2.5, h * 0.76); g.moveTo(1, h * 0.77); g.lineTo(w - 1, h * 0.77); g.stroke();
+}
+function buildKeySprites() {
+  const sprite = (w, h, paint) => {
+    const c = document.createElement("canvas"); c.width = Math.ceil((w + KEY_PAD * 2) * DPR); c.height = Math.ceil((h + KEY_PAD * 2) * DPR);
+    const g = c.getContext("2d"); g.scale(DPR, DPR); g.translate(KEY_PAD, KEY_PAD); paint(g, w, h); return c;
+  };
+  const wk = keys.find(k => !k.black), bk = keys.find(k => k.black), f = keys[0], l = keys[keys.length - 1];
+  const bx = f.x - 10, bw = l.x + l.w - f.x + 20, by = L.keysTop + 2, bh = H - by + 4;      // key bed (shows in the gaps between keys)
+  keySprites = {
+    white: [false, true].map(d => sprite(wk.w, wk.h, (g, w, h) => paintKey(g, w, h, false, d))),
+    black: bk ? [false, true].map(d => sprite(bk.w, bk.h, (g, w, h) => paintKey(g, w, h, true, d))) : [],
+    bed: { x: bx - KEY_PAD, y: by - KEY_PAD, w: bw + KEY_PAD * 2, h: bh + KEY_PAD * 2, c: sprite(bw, bh, (g, w, h) => {
+      const wood = g.createLinearGradient(0, 0, 0, h); wood.addColorStop(0, WOOD_TOP); wood.addColorStop(1, WOOD_BOTTOM);
+      g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 10 * DPR; g.shadowOffsetY = 4 * DPR; g.fillStyle = wood; g.fillRect(0, 0, w, h);
+    }) },
+  };
+}
+function drawKeys() {
+  const bed = keySprites.bed, P = KEY_PAD;
+  ctx.drawImage(bed.c, bed.x, bed.y, bed.w, bed.h);
+  const draw = k => ctx.drawImage(keySprites[k.black ? "black" : "white"][k.press > 0.5 ? 1 : 0], k.x - P, L.keysTop + k.press * KEY_DIP - P, k.w + P * 2, k.h + P * 2);
+  ctx.fillStyle = KEY_LABEL_COLOR; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  keys.forEach(k => {
+    if (k.black) return;
+    draw(k);
+    if (!k.label) return;
+    ctx.font = KEY_FONT.replace("13px", Math.max(9, Math.min(15, k.w * 0.28)) + "px");
+    ctx.fillText(k.label, k.x + k.w / 2, L.keysTop + k.press * KEY_DIP + k.h * 0.88);
+  });
+  keys.forEach(k => { if (k.black) draw(k); });
+}
+
+/* ---- tails ---- */
+function initTail(c) {
+  c.tail = [];
+  for (let i = 0; i < TAIL_SEGMENTS; i++) { const p = { x: c.x, y: c.rootY + i * L.segLen }; p.px = p.x; p.py = p.y; c.tail.push(p); }
+}
+function stepTail(c, dt, t) {
+  const tail = c.tail, root = tail[0], tip = tail[tail.length - 1], dragging = c.dragIdx != null;
+  root.x = root.px = c.x; root.y = root.py = c.rootY;
+  const a = keyAttach(c.key);
+  for (let i = 1; i < tail.length; i++) {
+    const p = tail[i], f = i / (tail.length - 1);
+    let ax = Math.sin(t * 1.3 + i * 0.4 + c.i) * TAIL_IDLE_SWAY * f, ay = TAIL_GRAVITY;
+    if (!dragging && c.key.press > 0.02) {           // pressed key yanks the tip along its string (tail stretches)
+      const dx = a.x - tip.x, dy = a.y - tip.y, d = Math.hypot(dx, dy) || 1;
+      ax += dx / d * TAIL_PULL * c.key.press * f; ay += dy / d * TAIL_PULL * c.key.press * f;
+    }
+    const vx = (p.x - p.px) * TAIL_DAMPING, vy = (p.y - p.py) * TAIL_DAMPING;
+    p.px = p.x; p.py = p.y; p.x += vx + ax * dt * dt; p.y += vy + ay * dt * dt;
+  }
+  for (let it = 0; it < TAIL_ITERATIONS; it++) {
+    root.x = c.x; root.y = c.rootY;
+    for (let i = 0; i < tail.length - 1; i++) {
+      const p = tail[i], q = tail[i + 1], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
+      const diff = (d - L.segLen) / d * TAIL_STIFFNESS, wa = i === 0 ? 0 : 0.5, wb = i === 0 ? 1 : 0.5;
+      p.x += dx * diff * wa; p.y += dy * diff * wa; q.x -= dx * diff * wb; q.y -= dy * diff * wb;
+    }
+    if (dragging && mouse) { const g = tail[c.dragIdx]; g.x = g.px = mouse.x; g.y = g.py = mouse.y; }
+    if (tip.y > L.keysTop - 10) tip.y = L.keysTop - 10;
+  }
+  // dragging the tail far enough plays its note
+  let len = 0; for (let i = 0; i < tail.length - 1; i++) len += Math.hypot(tail[i + 1].x - tail[i].x, tail[i + 1].y - tail[i].y);
+  const on = dragging && len / (L.segLen * (tail.length - 1)) > TAIL_TRIGGER_STRETCH;
+  if (on !== c.tailKey && pointerKey !== c.key) { c.tailKey = on; setKey(c.key, on); }
+  else if (on !== c.tailKey) c.tailKey = on;
+}
+function tailHit(c, m) {                              // nearest tail node index if the pointer is on the tail, else null
+  const hw = L.catW * TAIL_WIDTH_RATIO / 2 + TAIL_GRAB_PAD; let best = null, bd = 1e9;
+  for (let i = 0; i < c.tail.length - 1; i++) {
+    const p = c.tail[i], q = c.tail[i + 1], dx = q.x - p.x, dy = q.y - p.y, l2 = dx * dx + dy * dy || 1;
+    const u = Math.max(0, Math.min(1, ((m.x - p.x) * dx + (m.y - p.y) * dy) / l2));
+    const d = Math.hypot(m.x - (p.x + dx * u), m.y - (p.y + dy * u));
+    if (d < hw && d < bd) { bd = d; best = u > 0.5 ? i + 1 : i; }
+  }
+  return best === 0 ? 1 : best;
+}
+function drawTail(c) {
+  const tail = c.tail, n = tail.length, bw = L.catW * TAIL_WIDTH_RATIO;
+  // build the drawn path: physics nodes, with the last few segments subdivided and bent into a "3"
+  const cs = Math.max(0, n - 1 - TAIL_CURL_SEGMENTS), S = FULL ? 3 : 8, pts = [];
+  for (let i = 0; i <= cs; i++) pts.push({ x: tail[i].x, y: tail[i].y, f: i / (n - 1) });
+  const cx = tail[n - 1].x - tail[cs].x, cy = tail[n - 1].y - tail[cs].y, cl = Math.hypot(cx, cy) || 1;
+  const nx = -cy / cl * c.curlDir, ny = cx / cl * c.curlDir, amp = L.catW * TAIL_CURL_AMP, total = (n - 1 - cs) * S;
+  for (let j = cs; j < n - 1; j++) for (let k = 1; k <= S; k++) {
+    const t = k / S, u = ((j - cs) * S + k) / total, o = amp * Math.abs(Math.sin(2 * Math.PI * u));
+    pts.push({ x: tail[j].x + (tail[j + 1].x - tail[j].x) * t + nx * o, y: tail[j].y + (tail[j + 1].y - tail[j].y) * t + ny * o, f: (j + t) / (n - 1) });
+  }
+  const pass = (extra, color) => {
+    ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (FULL) {
+      ctx.lineWidth = bw * (1 - 0.5 * (1 - TAIL_TIP_WIDTH)) + extra; ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke(); return;
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      ctx.lineWidth = bw * (1 - pts[i].f * (1 - TAIL_TIP_WIDTH)) + extra;
+      ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i + 1].x, pts[i + 1].y); ctx.stroke();
+    }
+  };
+  ctx.save(); setShadow(L.catH * SHADOW_BLUR_RATIO, L.catH * SHADOW_OFFSET_RATIO);
+  pass(L.catW * 0.012 + (FULL ? 1 : 2), TAIL_OUTLINE); ctx.restore(); pass(0, TAIL_COLOR);
+  const tip = tail[n - 1], a = keyAttach(c.key);
+  ctx.save(); setShadow(L.catH * SHADOW_BLUR_RATIO * 0.6, L.catH * SHADOW_OFFSET_RATIO);
+  ctx.strokeStyle = STRING_COLOR; ctx.lineWidth = STRING_WIDTH; ctx.lineCap = "butt";
+  ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(a.x, a.y); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = STRING_COLOR; ctx.beginPath(); ctx.arc(tip.x, tip.y, 2.5, 0, 7); ctx.fill();
+}
+
+/* ---- layout ---- */
+function resize() {
+  const r = canvas.getBoundingClientRect(), dpr = DPR = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = keys.length, gap = FULL ? FULL_KEY_GAP : KEY_GAP, whites = keys.filter(k => !k.black), nw = whites.length;
+  const kw = Math.min(KEY_WIDTH, (W - 20 - (nw - 1) * gap) / nw), kx0 = (W - (nw * kw + (nw - 1) * gap)) / 2;
+  whites.forEach((k, i) => { k.w = kw; k.x = kx0 + i * (kw + gap); });
+  keys.forEach((k, i) => { if (k.black) { const p = keys[i - 1]; k.w = kw * BLACK_KEY_WIDTH_RATIO; k.x = p.x + p.w + gap / 2 - k.w / 2; } });
+  const asp = ok(imgs.smile) ? imgs.smile.naturalWidth / imgs.smile.naturalHeight : 0.54;
+  const perRow = Math.ceil(n / CAT_ROWS), labelRoom = CAT_ROWS > 1 ? NOTE_LABEL_GAP + 18 : 0;
+  const keysTop = H - KEY_HEIGHT - KEY_BOTTOM_PAD, catBottom = keysTop - H * (FULL ? FULL_CAT_GAP_RATIO : CAT_GAP_RATIO);
+  let catH = Math.min(H * CAT_HEIGHT_RATIO, (catBottom - 8 - labelRoom) / (1 + (CAT_ROWS - 1) * CAT_ROW_PITCH_RATIO));
+  const maxW = (W - 16) / ((perRow - 1) * CAT_SPACING_RATIO + PEN_WIDTH_RATIO);     // shrink cats if they would not fit
+  catH = Math.min(catH, maxW / asp);
+  const catW = catH * asp, spacing = catW * CAT_SPACING_RATIO, cx0 = W / 2 - spacing * (perRow - 1) / 2, rowPitch = catH * CAT_ROW_PITCH_RATIO;
+  const tailLen = Math.max(40, (keysTop - (catBottom + TAIL_ROOT_Y * catH)) * TAIL_LENGTH_RATIO);
+  L = { keysTop, catH, catW, segLen: tailLen / (TAIL_SEGMENTS - 1) };
+  cats.forEach((c, i) => {
+    c.row = i % CAT_ROWS; c.x = cx0 + Math.floor(i / CAT_ROWS) * spacing; c.bottom = catBottom - (CAT_ROWS - 1 - c.row) * rowPitch; c.rootY = c.bottom + TAIL_ROOT_Y * catH;
+    initTail(c);
+  });
+  buildKeySprites();
+}
+
+/* ---- input ---- */
+let mouse = null, pointerKey = null, hoverKey = null;
+function keyAt(x, y) {
+  const hit = k => x >= k.x && x <= k.x + k.w && y >= L.keysTop - 4 && y <= L.keysTop + k.h + KEY_DIP;
+  return keys.find(k => k.black && hit(k)) || keys.find(k => !k.black && hit(k));
+}
+function overHead(c, m) {
+  if (!m) return false;
+  const sc = c.sc;   // undo the cat's scale (anchored at bottom centre)
+  m = { x: c.x + (m.x - c.x) / sc, y: c.bottom + (m.y - c.bottom) / sc };
+  const cx = c.x - L.catW / 2 + HEAD.cx * L.catW, cy = c.bottom - L.catH + HEAD.cy * L.catH;
+  return ((m.x - cx) / (HEAD.rx * L.catW)) ** 2 + ((m.y - cy) / (HEAD.ry * L.catH)) ** 2 <= 1;
+}
+const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+canvas.addEventListener("pointermove", e => { mouse = pos(e); });
+canvas.addEventListener("pointerleave", () => { mouse = null; });
+canvas.addEventListener("pointerdown", e => {
+  mouse = pos(e);
+  const k = keyAt(mouse.x, mouse.y);
+  if (k) { pointerKey = k; setKey(k, true); return; }
+  for (const c of cats) { const i = tailHit(c, mouse); if (i != null) { c.dragIdx = i; return; } }
+  cats.forEach(c => { if (overHead(c, mouse)) c.patUntil = performance.now() + PAT_CLICK_MS; });
+});
+window.addEventListener("pointerup", () => {
+  if (pointerKey) { setKey(pointerKey, false); pointerKey = null; }
+  cats.forEach(c => { if (c.dragIdx != null) { c.dragIdx = null; if (c.tailKey) { c.tailKey = false; setKey(c.key, false); } } });
+});
+const boundKey = e => { const i = KEY_BINDINGS.indexOf(e.key.toLowerCase()); return i < 0 ? null : keys.find(k => k.midi === KEY_BINDING_MIDI[i]); };
+window.addEventListener("keydown", e => { if (e.repeat) return; const k = boundKey(e); if (k) setKey(k, true); });
+window.addEventListener("keyup", e => { const k = boundKey(e); if (k) setKey(k, false); });
+window.addEventListener("resize", resize);
+
+/* ---- per-cat state ---- */
+function updateCat(c, now, dt) {
+  const k = c.key, head = overHead(c, mouse);
+  if (head) { if (c.headSince == null) c.headSince = now; } else c.headSince = null;
+  // scared: mouse in the bottom half of the cat's area, or near her key -- only after a hover delay
+  let near = false, onKey = false;
+  if (mouse) {
+    const cy = c.bottom - L.catH / 2;
+    near = mouse.y >= cy && Math.hypot(mouse.x - c.x, mouse.y - cy) < SCARE_CAT_RADIUS * L.catH;
+    onKey = hoverKey === k;
+  }
+  if (near) { if (c.scareSince == null) c.scareSince = now; } else c.scareSince = null;
+  if (onKey) { if (c.keySince == null) c.keySince = now; } else c.keySince = null;
+  let pose = "smile";
+  if (k.down || now - c.lastUp < SCREAM_HOLD_MS) pose = "scream";
+  else if ((head && now - c.headSince > PAT_HOVER_MS) || now < c.patUntil) pose = "pat";
+  else if ((c.scareSince != null && now - c.scareSince > SCARE_DELAY_MS) || (c.keySince != null && now - c.keySince > KEY_REALIZE_MS)) pose = "scared";
+  if (c.pose === "scream" && pose !== "scream") { c.scaredUntil = now + SCARED_AFTER_SCREAM_MS; pose = "scared"; }
+  else if (pose !== "scream" && now < c.scaredUntil) pose = "scared";
+  if (pose === "smile" && (c.pose === "sleep" || (c.pose === "smile" && now - c.smileSince > c.sleepAfter))) pose = "sleep";   // stay asleep until disturbed
+  if (pose !== c.pose) { if (c.pose === "sleep") c.woken = true; c.prevPose = c.pose; c.pose = pose; c.fade = 0; c.fadeMs = pose === "scream" ? FADE_SCREAM_MS : FADE_MS; if (pose === "scream") cats.forEach(o => { if (o !== c && o.pose === "sleep") o.scaredUntil = now + SLEEPERS_SCARED_MS; });
+    if (pose === "smile") { c.smileSince = now; c.sleepAfter = c.woken ? randWake() : randSleep(); c.woken = false; } }
+  c.fade = Math.min(1, c.fade + dt * 1000 / c.fadeMs);
+  let tx = 0, ty = 0;
+  if (mouse) {
+    const dx = mouse.x - c.x, dy = mouse.y - (c.bottom - L.catH * 0.7), d = Math.hypot(dx, dy) || 1;
+    const ratio = Math.min(1, d / (EYE_FOLLOW_DIST * L.catH)); tx = dx / d * ratio; ty = dy / d * ratio;
+  }
+  c.look.x += (tx - c.look.x) * EYE_SMOOTH; c.look.y += (ty - c.look.y) * EYE_SMOOTH;
+  if (c.pose === "pat") {                                    // spawn pat hearts above the head
+    c.heartAcc = (c.heartAcc || 0) + dt * HEART_RATE;
+    while (c.heartAcc >= 1) {
+      c.heartAcc -= 1;
+      const sc = c.sc, ch = L.catH * sc;
+      hearts.push({ x: c.x + (Math.random() - 0.5) * L.catW * sc * 0.6, y: c.bottom - ch * (1 - HEAD.cy) - ch * 0.12,
+                    age: 0, size: L.catH * HEART_SIZE * (0.7 + Math.random() * 0.5), phase: Math.random() * 6.28, rise: L.catH * HEART_RISE * (0.8 + Math.random() * 0.4), sway: L.catW * HEART_SWAY });
+    }
+  }
+  if (c.pose === "sleep") {                                  // spawn Z's beside the head
+    c.zAcc = (c.zAcc || 0) + dt * ZZZ_RATE;
+    while (c.zAcc >= 1) {
+      c.zAcc -= 1;
+      const sc = c.sc, ch = L.catH * sc;
+      zs.push({ x: c.x + L.catW * sc * 0.18, y: c.bottom - ch * (1 - HEAD.cy) - ch * 0.05, age: 0, size: L.catH * ZZZ_SIZE * (0.8 + Math.random() * 0.3),
+                drift: L.catW * ZZZ_DRIFT * (0.8 + Math.random() * 0.5), rise: L.catH * ZZZ_RISE * (0.85 + Math.random() * 0.3), rot: -0.25 + Math.random() * 0.2 });
+    }
+  }
+}
+const hearts = [], zs = [];
+function drawHeart(x, y, s, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath();
+  ctx.moveTo(0, s * 0.45);
+  ctx.bezierCurveTo(-s * 1.15, -s * 0.15, -s * 0.55, -s * 1.0, 0, -s * 0.4);
+  ctx.bezierCurveTo(s * 0.55, -s * 1.0, s * 1.15, -s * 0.15, 0, s * 0.45);
+  ctx.fill(); ctx.restore();
+}
+function stepHearts(dt) {
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i]; h.age += dt; h.y -= h.rise * dt;
+    if (h.age >= HEART_LIFE) hearts.splice(i, 1);
+  }
+}
+function drawHearts() {
+  hearts.forEach(h => {
+    const a = Math.min(h.age / HEART_FADE_IN, 1) * Math.min(1, (HEART_LIFE - h.age) / (HEART_LIFE * 0.5)) * HEART_MAX_ALPHA;
+    ctx.fillStyle = `rgba(${HEART_COLOR}, ${Math.max(0, a)})`;
+    drawHeart(h.x + Math.sin(h.age * 3 + h.phase) * h.sway, h.y, h.size, Math.sin(h.age * 2 + h.phase) * 0.25);
+  });
+}
+function stepZs(dt) {
+  for (let i = zs.length - 1; i >= 0; i--) { zs[i].age += dt; if (zs[i].age >= ZZZ_LIFE) zs.splice(i, 1); }
+}
+function drawZs() {
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  zs.forEach(z => {
+    const u = z.age / ZZZ_LIFE, a = Math.min(z.age / ZZZ_FADE_IN, 1) * (1 - u) * ZZZ_MAX_ALPHA;
+    const x = z.x + z.drift * 13.8 * Math.pow(u, 1.6) + Math.sin(u * 5.7) * z.drift * 0.2, y = z.y - z.rise * z.age;  // curved path up and to the side
+    ctx.save(); ctx.translate(x, y); ctx.rotate(z.rot + u * 0.5);
+    ctx.font = ZZZ_FONT.replace("{S}", Math.round(z.size * (0.8 + u * 0.5)));
+    ctx.fillStyle = `rgba(${ZZZ_COLOR}, ${Math.max(0, a)})`; ctx.fillText("Z", 0, 0); ctx.restore();
+  });
+}
+function drawNoteLabels() {
+  ctx.font = NOTE_LABEL_FONT; ctx.fillStyle = NOTE_LABEL_COLOR; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  cats.forEach(c => { if (c.row === 0) ctx.fillText(c.key.name, c.x, c.bottom - L.catH - NOTE_LABEL_GAP); });
+}
+
+/* ---- main loop ---- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  stepSong(now);
+  hoverKey = mouse ? keyAt(mouse.x, mouse.y) : null;
+  keys.forEach(k => k.press += ((k.down ? 1 : 0) - k.press) * Math.min(1, dt * 25));
+  ctx.clearRect(0, 0, W, H);
+  cats.forEach(c => { for (let s = 0; s < 2; s++) stepTail(c, dt / 2, now / 1000); updateCat(c, now, dt); drawTail(c); });
+  cats.forEach(c => {
+    const sc = c.sc;                                     // scale about the bottom-centre (tail attachment)
+    ctx.save(); ctx.translate(c.x, c.bottom); ctx.scale(sc, sc); ctx.translate(-c.x, -c.bottom);
+    drawCat(ctx, c.x, c.bottom, L.catH, { pose: c.pose, prevPose: c.prevPose, fade: c.fade, look: c.look });
+    ctx.restore();
+  });
+  drawNoteLabels();
+  stepHearts(dt); drawHearts(); stepZs(dt); drawZs();
+  drawKeys();
+  requestAnimationFrame(frame);
+}
+/* ---- MIDI upload & playback ---- */
+const midiBtn = document.getElementById("midiBtn"), midiFile = document.getElementById("midiFile");
+const midiModal = document.getElementById("midiModal"), midiTracks = document.getElementById("midiTracks");
+let song = null;
+const releases = [];
+
+function nearestKey(note) {                 // fold any MIDI note onto the closest-sounding key (pitch class first, then octave)
+  let best = 0, bs = 1e9;
+  keys.forEach((k, i) => {
+    const d = Math.abs(note - k.midi), pc = Math.min(d % 12, 12 - d % 12), sc = pc * 100 + d;
+    if (sc < bs) { bs = sc; best = i; }
+  });
+  return best;
+}
+function buildTempoMap(midi) {              // returns tick -> seconds
+  const tpq = midi.timeDivision < 0x8000 ? midi.timeDivision : 480, ch = [{ tick: 0, us: 500000 }];
+  midi.track.forEach(tr => { let t = 0; tr.event.forEach(e => { t += e.deltaTime; if (e.type === 255 && e.metaType === 81) ch.push({ tick: t, us: +e.data }); }); });
+  ch.sort((a, b) => a.tick - b.tick);
+  let sec = 0; const seg = ch.map((c, i) => { if (i) sec += (c.tick - ch[i - 1].tick) * ch[i - 1].us / 1e6 / tpq; return { tick: c.tick, us: c.us, sec }; });
+  return tick => { let s = seg[0]; for (const g of seg) { if (g.tick <= tick) s = g; else break; } return s.sec + (tick - s.tick) * s.us / 1e6 / tpq; };
+}
+function trackNotes(tr) {                   // absolute ticks of note-ons
+  let t = 0; const out = [];
+  tr.event.forEach(e => { t += e.deltaTime; if (e.type === 9 && Array.isArray(e.data) && e.data[1] > 0) out.push({ tick: t, note: e.data[0] }); });
+  return out;
+}
+function startSong(midi, tracks) {
+  const toSec = buildTempoMap(midi);
+  const events = tracks.flatMap(ti => trackNotes(midi.track[ti]).map(n => ({ t: toSec(n.tick), key: nearestKey(n.note) }))).sort((a, b) => a.t - b.t);
+  stopSong();
+  if (!events.length) return;
+  song = { events, idx: 0, start: performance.now() + MIDI_LEAD_IN_MS };
+  midiBtn.textContent = "Stop Midi";
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function stopSong() {
+  song = null; releases.length = 0; keys.forEach(k => { if (k !== pointerKey) setKey(k, false); });
+  midiBtn.textContent = "Upload Midi";
+}
+function stepSong(now) {
+  for (let i = releases.length - 1; i >= 0; i--) if (now >= releases[i].at) { setKey(releases[i].k, false); releases.splice(i, 1); }
+  if (!song) return;
+  const el = (now - song.start) / 1000;
+  while (song.idx < song.events.length && song.events[song.idx].t <= el) {
+    const k = keys[song.events[song.idx++].key];
+    if (k.down) setKey(k, false);                       // retrigger repeated notes
+    setKey(k, true); releases.push({ k, at: now + MIDI_KEY_HOLD_MS });
+  }
+  if (song.idx >= song.events.length && !releases.length) stopSong();
+}
+function pickTrack(midi) {
+  const list = midi.track.map((tr, i) => {
+    const name = (tr.event.find(e => e.type === 255 && e.metaType === 3) || {}).data;
+    return { i, n: trackNotes(tr).length, name: name || "Track " + (i + 1) };
+  }).filter(t => t.n > 0);
+  if (!list.length) { alert("No notes found in that MIDI file."); return; }
+  if (list.length === 1) { startSong(midi, [list[0].i]); return; }
+  midiTracks.innerHTML = "";
+  const boxes = list.map(t => {
+    const l = document.createElement("label"), cb = document.createElement("input"); l.className = "trk"; cb.type = "checkbox";
+    l.append(cb, t.name + "  (" + t.n + " notes)"); midiTracks.appendChild(l); return { cb, i: t.i };
+  });
+  const row = document.createElement("div"); row.className = "actions"; midiTracks.appendChild(row);
+  const button = text => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; row.appendChild(b); return b; };
+  const cancel = button("Cancel"), play = button("Play"); play.disabled = true;
+  boxes.forEach(b => { b.cb.onchange = () => { play.disabled = !boxes.some(x => x.cb.checked); }; });
+  cancel.onclick = () => midiModal.classList.remove("open");
+  play.onclick = () => { midiModal.classList.remove("open"); startSong(midi, boxes.filter(b => b.cb.checked).map(b => b.i)); };
+  midiModal.classList.add("open");
+}
+midiBtn.addEventListener("click", () => { if (song) stopSong(); else { if (actx && actx.state === "suspended") actx.resume(); midiFile.click(); } });
+midiFile.addEventListener("change", async () => {
+  const f = midiFile.files[0]; midiFile.value = ""; if (!f) return;
+  if (typeof MidiParser === "undefined") { alert("The MIDI parser library could not be loaded (check your connection)."); return; }
+  try { pickTrack(MidiParser.parse(new Uint8Array(await f.arrayBuffer()))); }
+  catch (e) { alert("Couldn't read that MIDI file."); }
+});
+
+/* ---- MIDI input devices ---- */
+const heldNotes = new Map();
+function releaseNote(note) {
+  const k = heldNotes.get(note); if (!k) return;
+  heldNotes.delete(note);
+  if (![...heldNotes.values()].includes(k) && k !== pointerKey) setKey(k, false);
+}
+function onMidiMessage(e) {
+  const [status, note, vel] = e.data, cmd = status & 0xf0;
+  if (cmd === 0x90 && vel > 0) {
+    const k = keys[nearestKey(note)];
+    heldNotes.set(note, k);
+    if (k.down) setKey(k, false);
+    setKey(k, true);
+  } else if (cmd === 0x80 || cmd === 0x90) releaseNote(note);
+  else if (cmd === 0xb0 && (note === 120 || note === 123)) [...heldNotes.keys()].forEach(releaseNote);
+}
+async function initMidiInput() {
+  if (!navigator.requestMIDIAccess) return;
+  try {
+    const access = await navigator.requestMIDIAccess();
+    const attach = () => access.inputs.forEach(i => { i.onmidimessage = onMidiMessage; });
+    attach(); access.onstatechange = attach;
+  } catch (e) {}
+}
+
+const loader = document.getElementById("loader"), loadBar = document.getElementById("loadBar"), loadMsg = document.getElementById("loadMsg");
+function setLoad(frac, msg) { loadBar.style.width = frac * 100 + "%"; loadMsg.textContent = msg; }
+async function boot() {
+  const total = Object.keys(IMAGES).length; let done = 0;
+  await loadImages(() => setLoad(0.1 * ++done / total, "Loading images..."));
+  if (actx) {
+    setLoad(0.1, "Loading audio...");
+    try { await loadMeows(i => setLoad(0.15 + 0.85 * i / keys.length, `Shifting note ${i + 1}/${keys.length}`)); } catch (e) {}
+  }
+  resize(); loader.classList.add("done"); requestAnimationFrame(frame);
+  initMidiInput();
+}
+boot();
+</script>
+</body>
+</html>

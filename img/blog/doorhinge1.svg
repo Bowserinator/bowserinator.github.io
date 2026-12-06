@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 270" width="300" height="270">
+  
+  <g stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="40" y="40" width="200" height="200" />
+    <line x1="140" y1="40" x2="140" y2="240" />
+    <line x1="40" y1="140" x2="240" y2="140" />
+
+    
+    <polygon points="140,140 182.26,49.37 272.89,91.63 230.63,182.26" />
+
+    
+    <polyline points="260.20,85.71 254.28,98.40 266.97,104.32" stroke-width="1.5" />
+
+    
+    
+    <line x1="190" y1="33" x2="190" y2="47" stroke-width="1.75" />
+    
+    <line x1="154.79" y1="91.73" x2="167.47" y2="97.64" stroke-width="1.75" />
+    
+    <line x1="188.27" y1="154.79" x2="182.36" y2="167.47" stroke-width="1.75" />
+    
+    <line x1="230.53" y1="64.16" x2="224.62" y2="76.84" stroke-width="1.75" />
+    
+    <line x1="245.42" y1="133.99" x2="258.10" y2="139.90" stroke-width="1.75" />
+  </g>
+
+  
+  <line x1="240" y1="76.29" x2="240" y2="162.17" stroke="#2563eb" stroke-width="3" stroke-linecap="round" />
+
+  
+  <g stroke="#dc2626" stroke-width="3" stroke-linecap="round">
+    <line x1="182.26" y1="49.37" x2="240" y2="76.29" />
+    <line x1="230.63" y1="182.26" x2="240" y2="162.17" />
+  </g>
+</svg>

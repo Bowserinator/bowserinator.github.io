@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 270" width="300" height="270">
+  
+  <g stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="40" y="40" width="200" height="200" />
+    <line x1="140" y1="40" x2="140" y2="240" />
+    <line x1="40" y1="140" x2="240" y2="140" />
+    <polygon points="140,140 182.26,49.37 272.89,91.63 230.63,182.26" />
+    <polyline points="260.20,85.71 254.28,98.40 266.97,104.32" stroke-width="1.5" />
+  </g>
+
+  
+  <g stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3" stroke-linecap="round">
+    <line x1="182.26" y1="49.37" x2="240" y2="140" />
+    <line x1="230.63" y1="182.26" x2="240" y2="140" />
+  </g>
+
+  
+  <g stroke="#16a34a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="182.26,49.37 140,140 240,140 230.63,182.26" />
+
+    
+    
+    <line x1="154.79" y1="91.73" x2="167.47" y2="97.64" stroke-width="1.75" />
+    
+    <line x1="190" y1="133" x2="190" y2="147" stroke-width="1.75" />
+    
+    <line x1="188.27" y1="154.79" x2="182.36" y2="167.47" stroke-width="1.75" />
+
+    
+    
+    <path d="M 176.34,62.06 A 14,14 0 0 0 189.78,61.18" stroke-width="1.6" />
+    
+    <path d="M 226,140 A 14,14 0 0 1 232.48,128.19" stroke-width="1.6" />
+
+    
+    
+    <path d="M 218.85,176.77 A 13,13 0 0 1 233.44,169.57" stroke-width="1.5" />
+    <path d="M 215.22,175.08 A 17,17 0 0 1 234.31,165.66" stroke-width="1.5" />
+    
+    <path d="M 227,140 A 13,13 0 0 0 237.19,152.69" stroke-width="1.5" />
+    <path d="M 223,140 A 17,17 0 0 0 236.32,156.60" stroke-width="1.5" />
+  </g>
+
+  
+  <g stroke="#dc2626" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <line x1="182.26" y1="49.37" x2="240" y2="76.29" />
+    <line x1="240" y1="76.29" x2="240" y2="140" />
+    
+    <line x1="213.66" y1="57.39" x2="208.60" y2="68.27" stroke-width="1.75" />
+    <line x1="234" y1="108.15" x2="246" y2="108.15" stroke-width="1.75" />
+    
+    
+    <path d="M 190.86,62.86 A 16,16 0 0 0 196.76,56.13" stroke-width="1.6" />
+    
+    <path d="M 231.40,126.51 A 16,16 0 0 1 240,124" stroke-width="1.6" />
+  </g>
+
+  
+  <g stroke="#2563eb" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <line x1="230.63" y1="182.26" x2="240" y2="162.17" />
+    <line x1="240" y1="140" x2="240" y2="162.17" />
+    
+    <line x1="230.88" y1="170.10" x2="239.75" y2="174.33" stroke-width="1.75" />
+    <line x1="235" y1="151.08" x2="245" y2="151.08" stroke-width="1.75" />
+    
+    
+    <path d="M 233.66,168.59 A 14,14 0 0 1 236.55,169.57" stroke-width="1.5" />
+    <path d="M 234.53,164.69 A 18,18 0 0 1 238.24,165.95" stroke-width="1.5" />
+    
+    <path d="M 236.97,153.67 A 14,14 0 0 0 240,154" stroke-width="1.5" />
+    <path d="M 236.10,157.57 A 18,18 0 0 0 240,158" stroke-width="1.5" />
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <title>Bowserinator's Website – math</title>
+    <link>https://bowserinator.github.io/</link>
+    <description>My apps, blog, and other random stuff</description>
+    <language>en</language>
+    <generator>bloggen</generator>
+    <lastBuildDate>Thu, 11 Apr 2024 00:00:00 +0000</lastBuildDate>
+    <atom:link href="https://bowserinator.github.io/feeds/tags/math.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Doorhinge Theorem</title>
+      <link>https://bowserinator.github.io/blog/doorhinge-theorem</link>
+      <guid isPermaLink="true">https://bowserinator.github.io/blog/doorhinge-theorem</guid>
+      <pubDate>Thu, 11 Apr 2024 00:00:00 +0000</pubDate>
+      <description>Theorem Statement: Take a quarter square (Square Q) of a large square (Square M). Pin the corner of the square Q at the center of square M and rotate it slightly so one corner protrudes beyond the…</description>
+      <author>Bowserinator</author>
+      <category>math</category>
+      <content:encoded>&lt;h2 id="theorem-statement"&gt;Theorem Statement&lt;/h2&gt;
+&lt;p&gt;&lt;strong&gt;Theorem Statement:&lt;/strong&gt; Take a quarter square (Square Q) of a large square (Square M). Pin the corner of the square Q at the center of square M and rotate it slightly so one corner protrudes beyond the boundary of square M, as shown in the diagram below:&lt;/p&gt;
+&lt;p&gt;&lt;img decoding="async" loading="lazy" src="/img/blog/doorhinge1.svg"/&gt;&lt;/p&gt;
+&lt;p&gt;This theorem states that the sum of the lengths of the red segments is equal to the length of the blue segment. Specifically, the end points of the red segments are from a corner of the quarter square to where the side of the quarter square intersects the side of the larger square. The blue segment joins the two intersection points.&lt;/p&gt;
+&lt;p&gt;The intuition for this theorem is you can “swing” the red segments like a door hinge to form the blue segment. This is visualized in the animation below:&lt;/p&gt;
+&lt;p&gt;&lt;img decoding="async" loading="lazy" src="/img/blog/doorhinge2.svg"/&gt;&lt;/p&gt;
+&lt;h2 id="proof"&gt;Proof&lt;/h2&gt;
+&lt;p&gt;The lines marked with a green tick mark below have length = side length of square Q. We see they form two isosceles triangles. As such, we have two pairs of equal angles (green) in the diagram.&lt;/p&gt;
+&lt;p&gt;&lt;img decoding="async" loading="lazy" src="/img/blog/doorhinge3.svg"/&gt;&lt;/p&gt;
+&lt;p&gt;Note the red and blue triangles have base angles equal to &lt;code&gt;90deg - &amp;lt;corresponding green angle&amp;gt;&lt;/code&gt; as they are complementary angles on the corner of the square. Thus, the red and blue triangles must also be isosceles. Thus we see that the red segments in the initial diagram sum to the blue segment as they are the sides of two isosceles triangles.&lt;/p&gt;</content:encoded>
+    </item>
+  </channel>
+</rss>

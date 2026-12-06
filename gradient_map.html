@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gradient Map Extractor</title>
+<style>
+  :root{
+    --bg:        #0b0c0d;
+    --panel:     #151618;
+    --panel-2:   #1c1e21;
+    --line:      #2c2f33;
+    --line-soft: #212327;
+    --text:      #f2f0ec;
+    --text-dim:  #b9b6b0;
+    --amber:     #ffb238;
+    --amber-dim: #8a6420;
+    --cyan:      #5fd9d0;
+    --danger:    #ff6b5e;
+  }
+
+  *, *::before, *::after{
+    box-sizing: border-box;
+    border-radius: 0 !important;
+  }
+
+  html, body{
+    margin:0; padding:0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection{ background: var(--amber); color:#1a1200; }
+
+  a{ color: var(--cyan); }
+
+  .mono{
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+  }
+
+  /* ---------- layout shell ---------- */
+  .shell{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 28px 90px;
+  }
+
+  /* ---------- controls bar ---------- */
+  .controls{
+    display:flex;
+    flex-wrap: wrap;
+    align-items:end;
+    gap: 22px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 18px 20px;
+    margin-bottom: 22px;
+  }
+
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .field label{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    font-family: ui-monospace, "SF Mono", monospace;
+  }
+
+  select, .num-readout{
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: ui-monospace, "SF Mono", monospace;
+    min-width: 190px;
+  }
+  select:focus, input:focus, button:focus{
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  input[type="range"]{
+    -webkit-appearance: none;
+    width: 190px;
+    height: 2px;
+    background: var(--line);
+    margin: 12px 0 0;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--amber);
+    cursor: pointer;
+    margin-top: -6px;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width: 14px; height:14px;
+    background: var(--amber);
+    border:none;
+    cursor:pointer;
+  }
+  input[type="range"]::-moz-range-track{
+    height:2px; background: var(--line);
+  }
+
+  .range-row{
+    display:flex; align-items:center; gap:10px;
+  }
+  .range-row .num-readout{
+    min-width: 34px;
+    width: 34px;
+    text-align:center;
+    padding: 9px 6px;
+  }
+
+  .checkbox-field{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding-bottom: 2px;
+  }
+  .checkbox-field input{
+    width:16px; height:16px;
+    accent-color: var(--amber);
+    background: var(--panel-2);
+  }
+  .checkbox-field label{
+    font-size: 13px;
+    color: var(--text);
+    text-transform:none;
+    letter-spacing:0;
+    font-family: -apple-system, sans-serif;
+  }
+
+  button.btn{
+    background: var(--amber);
+    color: #1a1200;
+    border: 1px solid var(--amber);
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: ui-monospace, "SF Mono", monospace;
+  }
+  button.btn:hover{ background:#ffc663; }
+  button.btn:disabled{
+    background: var(--panel-2);
+    color: var(--text-dim);
+    border-color: var(--line);
+    cursor: not-allowed;
+  }
+  button.btn.ghost{
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  button.btn.ghost:hover{
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  /* ---------- dropzone ---------- */
+  .dropzone{
+    position: relative;
+    border: 1px dashed var(--line);
+    background: var(--panel);
+    min-height: 176px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    cursor: pointer;
+    padding: 22px;
+    margin-bottom: 30px;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .dropzone.drag{
+    border-color: var(--amber);
+    background: #1a170e;
+  }
+  .dropzone .dz-inner{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 14px;
+    pointer-events:none;
+  }
+  .dropzone svg{ width:36px; height:36px; stroke: var(--text-dim); }
+  .dropzone .dz-title{ font-size:16px; font-weight:600; }
+  .dropzone .dz-sub{ font-size:13px; color: var(--text-dim); font-family: ui-monospace, monospace; }
+  .dropzone input[type=file]{ display:none; }
+
+  /* ---------- workspace ---------- */
+  .workspace{
+    display: none;
+    grid-template-columns: minmax(280px, 460px) 1fr;
+    gap: 30px;
+    align-items:start;
+  }
+  .workspace.active{ display:grid; }
+  @media (max-width: 860px){
+    .workspace.active{ grid-template-columns: 1fr; }
+  }
+
+  .stage{
+    position: sticky;
+    top: 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 14px;
+  }
+  .stage .canvas-wrap{
+    position: relative;
+    width: 100%;
+    line-height: 0;
+    background: #000;
+  }
+  .stage canvas{
+    display:block;
+    width: 100%;
+    height: auto;
+  }
+  .stage .overlay-canvas{
+    position:absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    pointer-events:none;
+  }
+  .stage .meta{
+    display:flex;
+    justify-content:space-between;
+    margin-top: 12px;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing:0.04em;
+  }
+
+  /* ---------- chroma-plane panel ---------- */
+  .chroma-panel{
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .chroma-panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .chroma-panel-head h3{
+    font-family: Iowan Old Style, Georgia, serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .chroma-panel-sub{
+    font-size: 10.5px;
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+    text-align: right;
+  }
+  .chroma-plane-grid{
+    display:grid;
+    grid-template-columns: 16px 1fr;
+    grid-template-rows: auto auto;
+    gap: 4px 8px;
+  }
+  .chroma-y-label{
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+  .chroma-plane-wrap{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 480 / 260;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  .chroma-plane-wrap canvas{
+    position: absolute;
+    top:0; left:0;
+    width: 100%;
+    height: 100%;
+    display:block;
+    transform-origin: 0 0;
+  }
+  #chromaOverlay{ pointer-events: none; }
+  .chroma-toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom: 8px;
+  }
+  .chroma-space-toggle{
+    display:flex;
+    border: 1px solid var(--line);
+  }
+  .chroma-space-btn{
+    background: var(--panel-2);
+    color: var(--text-dim);
+    border:none;
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 11px;
+    cursor: pointer;
+  }
+  .chroma-space-btn + .chroma-space-btn{ border-left: 1px solid var(--line); }
+  .chroma-space-btn:hover:not(.active){ color: var(--text); }
+  .chroma-space-btn.active{ background: var(--amber); color: #1a1200; font-weight:700; }
+  .chroma-reset-btn{
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 11px;
+    cursor: pointer;
+  }
+  .chroma-reset-btn:hover:not(:disabled){ border-color: var(--amber); color: var(--amber); }
+  .chroma-reset-btn:disabled{ opacity: 0.4; cursor: default; }
+  .chroma-yticks{
+    position:absolute;
+    left:5px; top:5px; bottom:5px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    font-size:9px;
+    font-family: ui-monospace, monospace;
+    color: #efe;
+    opacity:0.75;
+    pointer-events:none;
+    text-shadow: 0 0 3px #000, 0 0 4px #000;
+  }
+  .chroma-x-label{
+    grid-column: 2;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+    text-align:center;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .chroma-tooltip{
+    position:absolute;
+    pointer-events:none;
+    background:#000;
+    border: 1px solid var(--amber);
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+    padding: 4px 7px;
+    white-space:nowrap;
+    transform: translate(-50%, -132%);
+    display:none;
+    z-index: 6;
+  }
+  .chroma-tooltip.show{ display:block; }
+  .chroma-note{
+    margin-top: 8px;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+  }
+
+  .maps-col h2{
+    font-family: Iowan Old Style, Georgia, serif;
+    font-size: 18px;
+    font-weight:600;
+    margin: 0 0 4px;
+  }
+  .maps-col .maps-sub{
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+    margin-bottom: 16px;
+  }
+
+  .gradient-grid{
+    display:flex;
+    flex-direction:column;
+    gap: 14px;
+  }
+
+  .gradient-item{
+    position: relative;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    cursor: pointer;
+    transition: border-color .12s ease;
+  }
+  .gradient-item:hover, .gradient-item.pinned{
+    border-color: var(--amber);
+  }
+  .gradient-item .bar{
+    height: 68px;
+    width: 100%;
+  }
+  .gradient-item .info{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 9px 12px;
+    border-top: 1px solid var(--line-soft);
+    font-family: ui-monospace, monospace;
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+  .gradient-item .info .idx{ color: var(--text); font-weight:700; }
+  .gradient-item .info .copy-btn{
+    background:none;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-family: ui-monospace, monospace;
+  }
+  .gradient-item .info .copy-btn:hover{
+    color: var(--amber);
+    border-color: var(--amber);
+  }
+
+  /* ---------- loading ---------- */
+  .loading-overlay{
+    position:absolute;
+    inset:0;
+    background: rgba(11,12,13,0.88);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap: 14px;
+    z-index: 5;
+  }
+  .loading-overlay.show{ display:flex; }
+  .spinner{
+    width: 26px; height:26px;
+    border: 2px solid var(--line);
+    border-top-color: var(--amber);
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  .loading-overlay .lbl{
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .stage{ position: relative; }
+
+  .hint{
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+    margin-bottom: 26px;
+  }
+
+  footer{
+    margin-top: 60px;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <div class="controls">
+    <div class="field">
+      <label for="algoSelect">Segmentation method</label>
+      <select id="algoSelect">
+        <option value="kmeans">K-Means clustering</option>
+        <option value="median">Median-cut quantization</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="kRange">Groups to extract</label>
+      <div class="range-row">
+        <input type="range" id="kRange" min="2" max="12" value="6" step="1">
+        <span class="num-readout" id="kReadout">6</span>
+      </div>
+    </div>
+
+    <div class="checkbox-field">
+      <input type="checkbox" id="highlightToggle" checked>
+      <label for="highlightToggle">Highlight source pixels on hover</label>
+    </div>
+
+    <div class="field" style="margin-left:auto;">
+      <label>&nbsp;</label>
+      <button class="btn" id="regenBtn" disabled>Regenerate</button>
+    </div>
+  </div>
+
+  <div class="dropzone" id="dropzone" tabindex="0">
+    <div class="dz-inner">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 16V4M12 4l-4 4M12 4l4 4"/>
+        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+      </svg>
+      <div class="dz-title">Drop an image here, or click to browse</div>
+      <div class="dz-sub">JPG · PNG · WEBP — processed locally, nothing leaves your browser</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <div class="hint">Tip: after upload, adjust the method and group count, then hit Regenerate. Hover any strip to see its source region highlighted on the left and preview its path on the OKLCH plane; click a strip to lock it and hover the plane to read positions along the curve.</div>
+
+  <div class="workspace" id="workspace">
+    <div class="stage">
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas"></canvas>
+        <canvas class="overlay-canvas" id="overlayCanvas"></canvas>
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="spinner"></div>
+          <div class="lbl">Processing image&hellip;</div>
+        </div>
+      </div>
+      <div class="meta">
+        <span id="dimsMeta">—</span>
+        <span id="clusterMeta">—</span>
+      </div>
+
+      <div class="chroma-panel">
+        <div class="chroma-panel-head">
+          <h3 id="chromaTitle">OKLCH plane — hue × chroma</h3>
+          <span class="chroma-panel-sub" id="chromaSub">Click a gradient strip to trace its path</span>
+        </div>
+        <div class="chroma-toolbar">
+          <div class="chroma-space-toggle" id="chromaSpaceToggle">
+            <button type="button" class="chroma-space-btn active" data-space="oklch">OKLCH</button>
+            <button type="button" class="chroma-space-btn" data-space="hsv">HSV</button>
+          </div>
+          <button type="button" class="chroma-reset-btn" id="chromaResetBtn" disabled>Reset view</button>
+        </div>
+        <div class="chroma-plane-grid">
+          <div class="chroma-y-label" id="chromaYLabel">chroma</div>
+          <div class="chroma-plane-wrap" id="chromaPlaneWrap">
+            <canvas id="chromaPlane"></canvas>
+            <canvas id="chromaOverlay"></canvas>
+            <div class="chroma-yticks"><span id="chromaYTickTop">0.33</span><span id="chromaYTickBottom">0</span></div>
+            <div class="chroma-tooltip" id="chromaTooltip"></div>
+          </div>
+          <div></div>
+          <div class="chroma-x-label">hue 0&deg; &rarr; 360&deg;</div>
+        </div>
+        <div class="chroma-note" id="chromaNote">Shaded region is the in-gamut area at a fixed L·75% reference slice. The traced path follows each stop's own lightness, so points can fall outside the shaded area.</div>
+      </div>
+    </div>
+
+    <div class="maps-col">
+      <h2>Extracted gradient maps</h2>
+      <div class="maps-sub" id="mapsSub">Grouped by chroma; each ramp spans the full 0&ndash;100% luminance range.</div>
+      <div class="gradient-grid" id="gradientGrid"></div>
+    </div>
+  </div>
+
+  <footer>Groups are segmented by chroma (a*/b*) only, independent of lightness, so light and dark tones of the same color stay together. Each gradient is then built as a ramp across the full 0–100% L* range; bins with no source pixels are filled from the nearest available tone (forward-fill, then backward-fill for leading gaps).</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------
+  // constants
+  // ---------------------------------------------------------------
+  const MAX_DISPLAY_DIM = 900;   // resolution used to display the source image
+  const MAX_CLUSTER_DIM = 170;   // resolution used for clustering + hover masks (kept small for speed)
+  const KMEANS_ITERATIONS = 8;
+
+  // ---------------------------------------------------------------
+  // dom refs
+  // ---------------------------------------------------------------
+  const dropzone      = document.getElementById('dropzone');
+  const fileInput      = document.getElementById('fileInput');
+  const workspace       = document.getElementById('workspace');
+  const mainCanvas     = document.getElementById('mainCanvas');
+  const overlayCanvas  = document.getElementById('overlayCanvas');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const gradientGrid   = document.getElementById('gradientGrid');
+  const algoSelect     = document.getElementById('algoSelect');
+  const kRange         = document.getElementById('kRange');
+  const kReadout       = document.getElementById('kReadout');
+  const highlightToggle= document.getElementById('highlightToggle');
+  const regenBtn       = document.getElementById('regenBtn');
+  const dimsMeta       = document.getElementById('dimsMeta');
+  const clusterMeta    = document.getElementById('clusterMeta');
+  const mapsSub        = document.getElementById('mapsSub');
+
+  const chromaPlaneCanvas   = document.getElementById('chromaPlane');
+  const chromaOverlayCanvas = document.getElementById('chromaOverlay');
+  const chromaPlaneWrap     = document.getElementById('chromaPlaneWrap');
+  const chromaTooltip       = document.getElementById('chromaTooltip');
+  const chromaSub           = document.getElementById('chromaSub');
+  const chromaTitle         = document.getElementById('chromaTitle');
+  const chromaYLabel        = document.getElementById('chromaYLabel');
+  const chromaYTickTop      = document.getElementById('chromaYTickTop');
+  const chromaYTickBottom   = document.getElementById('chromaYTickBottom');
+  const chromaNote          = document.getElementById('chromaNote');
+  const chromaSpaceToggle   = document.getElementById('chromaSpaceToggle');
+  const chromaResetBtn      = document.getElementById('chromaResetBtn');
+
+  const mctx = mainCanvas.getContext('2d');
+  const octx = overlayCanvas.getContext('2d', { willReadFrequently: false });
+  const pctx = chromaPlaneCanvas.getContext('2d');
+  const coctx = chromaOverlayCanvas.getContext('2d');
+
+  // ---------------------------------------------------------------
+  // state
+  // ---------------------------------------------------------------
+  let currentImage = null;      // HTMLImageElement
+  let smallW = 0, smallH = 0;   // clustering resolution
+  let labArr = null;            // Float32Array n*3  (L,a,b)
+  let rgbArr = null;            // Uint8Array n*3    (r,g,b) at clustering resolution
+  let maskCanvases = [];        // small offscreen canvases, one per cluster, for fast scaled hover overlay
+  let currentGradients = [];    // last-built gradient list (with per-stop RGB) for the chroma plane
+  let selectedIdx = -1;         // gradient locked via click, -1 = none locked
+  let previewIdx  = -1;         // gradient previewed via hover (only when nothing is locked)
+
+  // chroma-plane constants
+  const CHROMA_W = 480, CHROMA_H = 260;  // intrinsic plot resolution
+  const OKLCH_CMAX = 0.33;               // chroma axis max
+  const PLANE_L = 0.75;                  // fixed lightness used to render the OKLCH background reference slice
+  const HSV_V = 1.0;                     // fixed value used to render the HSV background reference slice
+  let currentSpace = 'oklch';            // 'oklch' | 'hsv'
+  let view = { scale: 1, tx: 0, ty: 0 }; // zoom/pan applied to the plane via CSS transform
+  const ZOOM_MIN = 1, ZOOM_MAX = 12;
+  chromaPlaneCanvas.width = CHROMA_W;   chromaPlaneCanvas.height = CHROMA_H;
+  chromaOverlayCanvas.width = CHROMA_W; chromaOverlayCanvas.height = CHROMA_H;
+
+  // =================================================================
+  // color conversion: sRGB -> CIE Lab (D65)
+  // =================================================================
+  function srgbToLinear(c){
+    c /= 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+
+  function rgbToLab(r, g, b){
+    let rr = srgbToLinear(r) * 100;
+    let gg = srgbToLinear(g) * 100;
+    let bb = srgbToLinear(b) * 100;
+
+    let x = rr * 0.4124 + gg * 0.3576 + bb * 0.1805;
+    let y = rr * 0.2126 + gg * 0.7152 + bb * 0.0722;
+    let z = rr * 0.0193 + gg * 0.1192 + bb * 0.9505;
+
+    x /= 95.047; y /= 100; z /= 108.883;
+
+    x = x > 0.008856 ? Math.cbrt(x) : (7.787 * x) + 16/116;
+    y = y > 0.008856 ? Math.cbrt(y) : (7.787 * y) + 16/116;
+    z = z > 0.008856 ? Math.cbrt(z) : (7.787 * z) + 16/116;
+
+    return [ (116 * y) - 16, 500 * (x - y), 200 * (y - z) ];
+  }
+
+  // =================================================================
+  // color conversion: sRGB <-> OKLab / OKLCh (Björn Ottosson)
+  // used only for the chroma-plane visualization
+  // =================================================================
+  function srgbToLinear01(c){
+    c /= 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+  function linearToSrgb01(c){
+    c = Math.max(0, Math.min(1, c));
+    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1/2.4) - 0.055;
+  }
+
+  function rgbToOklab(r, g, b){
+    const rl = srgbToLinear01(r), gl = srgbToLinear01(g), bl = srgbToLinear01(b);
+    const l = 0.4122214708*rl + 0.5363325363*gl + 0.0514459929*bl;
+    const m = 0.2119034982*rl + 0.6806995451*gl + 0.1073969566*bl;
+    const s = 0.0883024619*rl + 0.2817188376*gl + 0.6299787005*bl;
+    const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+    return [
+      0.2104542553*l_ + 0.7936177850*m_ - 0.0040720468*s_,
+      1.9779984951*l_ - 2.4285922050*m_ + 0.4505937099*s_,
+      0.0259040371*l_ + 0.7827717662*m_ - 0.8086757660*s_
+    ];
+  }
+
+  function rgbToOklch(r, g, b){
+    const [L, a, bb] = rgbToOklab(r, g, b);
+    let C = Math.sqrt(a*a + bb*bb);
+    let h = Math.atan2(bb, a) * 180 / Math.PI;
+    if(h < 0) h += 360;
+    return [L, C, h];
+  }
+
+  // returns LINEAR rgb (may be outside [0,1] — caller checks gamut)
+  function oklchToLinearRgb(L, C, h){
+    const hr = h * Math.PI / 180;
+    const a = C * Math.cos(hr), b = C * Math.sin(hr);
+    const l_ = L + 0.3963377774*a + 0.2158037573*b;
+    const m_ = L - 0.1055613458*a - 0.0638541728*b;
+    const s_ = L - 0.0894841775*a - 1.2914855480*b;
+    const l = l_*l_*l_, m = m_*m_*m_, s = s_*s_*s_;
+    return [
+       4.0767416621*l - 3.3077115913*m + 0.2309699292*s,
+      -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
+      -0.0041960863*l - 0.7034186147*m + 1.7076147010*s
+    ];
+  }
+
+  // =================================================================
+  // color conversion: sRGB <-> HSV
+  // =================================================================
+  function rgbToHsv(r, g, b){
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if(d !== 0){
+      if(max === r)      h = ((g - b) / d) % 6;
+      else if(max === g) h = (b - r) / d + 2;
+      else                h = (r - g) / d + 4;
+      h *= 60;
+      if(h < 0) h += 360;
+    }
+    const s = max === 0 ? 0 : d / max;
+    const v = max;
+    return [h, s, v];
+  }
+
+  function hsvToRgb(h, s, v){
+    const c = v * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = v - c;
+    let rp, gp, bp;
+    if(h < 60)       { rp = c; gp = x; bp = 0; }
+    else if(h < 120) { rp = x; gp = c; bp = 0; }
+    else if(h < 180) { rp = 0; gp = c; bp = x; }
+    else if(h < 240) { rp = 0; gp = x; bp = c; }
+    else if(h < 300) { rp = x; gp = 0; bp = c; }
+    else              { rp = c; gp = 0; bp = x; }
+    return [(rp + m) * 255, (gp + m) * 255, (bp + m) * 255];
+  }
+
+  // =================================================================
+  // clustering: k-means++ init, Lloyd iteration, in Lab space
+  // =================================================================
+  // NOTE: clustering deliberately ignores L (lightness) and groups purely on
+  // the a*/b* chroma plane, so the light and dark tones of the same color
+  // land in the same group. Each group's gradient then spans the full
+  // luminance range for that color (see buildGradients below).
+  function kmeansCluster(lab, n, k){
+    const centroids = [];
+    const firstIdx = Math.floor(Math.random() * n);
+    centroids.push([lab[firstIdx*3+1], lab[firstIdx*3+2]]);
+
+    const dist2 = new Float32Array(n).fill(Infinity);
+
+    for(let c = 1; c < k; c++){
+      const last = centroids[centroids.length - 1];
+      for(let i = 0; i < n; i++){
+        const A = lab[i*3+1], B = lab[i*3+2];
+        const d = (A-last[0])**2 + (B-last[1])**2;
+        if(d < dist2[i]) dist2[i] = d;
+      }
+      let sum = 0;
+      for(let i = 0; i < n; i++) sum += dist2[i];
+      let r = Math.random() * (sum || 1);
+      let idx = n - 1;
+      for(let i = 0; i < n; i++){
+        r -= dist2[i];
+        if(r <= 0){ idx = i; break; }
+      }
+      centroids.push([lab[idx*3+1], lab[idx*3+2]]);
+    }
+
+    const labels = new Uint8Array(n);
+
+    for(let iter = 0; iter < KMEANS_ITERATIONS; iter++){
+      for(let i = 0; i < n; i++){
+        const A = lab[i*3+1], B = lab[i*3+2];
+        let best = 0, bestD = Infinity;
+        for(let c = 0; c < k; c++){
+          const cen = centroids[c];
+          const d = (A-cen[0])**2 + (B-cen[1])**2;
+          if(d < bestD){ bestD = d; best = c; }
+        }
+        labels[i] = best;
+      }
+
+      const sums = new Float64Array(k*3);
+      for(let i = 0; i < n; i++){
+        const c = labels[i];
+        sums[c*3]   += lab[i*3+1];
+        sums[c*3+1] += lab[i*3+2];
+        sums[c*3+2] += 1;
+      }
+      for(let c = 0; c < k; c++){
+        const count = sums[c*3+2];
+        if(count > 0){
+          centroids[c] = [ sums[c*3]/count, sums[c*3+1]/count ];
+        } else {
+          const ridx = Math.floor(Math.random() * n);
+          centroids[c] = [ lab[ridx*3+1], lab[ridx*3+2] ];
+        }
+      }
+    }
+
+    return labels;
+  }
+
+  // =================================================================
+  // clustering: generalized median-cut (largest-variance bucket split)
+  // =================================================================
+  function medianCutCluster(lab, n, k){
+    let buckets = [ Array.from({length:n}, (_,i)=>i) ];
+
+    while(buckets.length < k){
+      let bestIdx = -1, bestScore = -1, bestAxis = 0;
+
+      for(let bi = 0; bi < buckets.length; bi++){
+        const b = buckets[bi];
+        if(b.length < 2) continue;
+        let minA=Infinity,maxA=-Infinity,minB=Infinity,maxB=-Infinity;
+        for(const i of b){
+          const A=lab[i*3+1], B=lab[i*3+2];
+          if(A<minA)minA=A; if(A>maxA)maxA=A;
+          if(B<minB)minB=B; if(B>maxB)maxB=B;
+        }
+        const rA=maxA-minA, rB=maxB-minB;
+        const maxRange = Math.max(rA, rB);
+        const score = maxRange * Math.log(b.length + 1);
+        if(score > bestScore){
+          bestScore = score; bestIdx = bi;
+          bestAxis = (rA >= rB) ? 1 : 2; // 1 = a*, 2 = b* (never split on L)
+        }
+      }
+
+      if(bestIdx === -1) break;
+
+      const b = buckets[bestIdx];
+      b.sort((x,y)=> lab[x*3+bestAxis] - lab[y*3+bestAxis]);
+      const mid = b.length >> 1;
+      buckets.splice(bestIdx, 1, b.slice(0, mid), b.slice(mid));
+    }
+
+    const labels = new Uint8Array(n);
+    buckets.forEach((b, idx) => { for(const i of b) labels[i] = idx; });
+    return labels;
+  }
+
+  // =================================================================
+  // image loading
+  // =================================================================
+  function handleFile(file){
+    if(!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => loadImage(img);
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function loadImage(img){
+    currentImage = img;
+
+    // --- display canvas sizing ---
+    let dw = img.naturalWidth, dh = img.naturalHeight;
+    const scale = Math.min(1, MAX_DISPLAY_DIM / Math.max(dw, dh));
+    dw = Math.round(dw * scale);
+    dh = Math.round(dh * scale);
+
+    mainCanvas.width = dw;
+    mainCanvas.height = dh;
+    overlayCanvas.width = dw;
+    overlayCanvas.height = dh;
+
+    mctx.drawImage(img, 0, 0, dw, dh);
+    octx.clearRect(0, 0, dw, dh);
+
+    dimsMeta.textContent = dw + ' × ' + dh + ' px (display)';
+
+    workspace.classList.add('active');
+    regenBtn.disabled = false;
+
+    // --- clustering-resolution buffer ---
+    const cScale = Math.min(1, MAX_CLUSTER_DIM / Math.max(img.naturalWidth, img.naturalHeight));
+    smallW = Math.max(1, Math.round(img.naturalWidth * cScale));
+    smallH = Math.max(1, Math.round(img.naturalHeight * cScale));
+
+    const tmp = document.createElement('canvas');
+    tmp.width = smallW; tmp.height = smallH;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(img, 0, 0, smallW, smallH);
+    const imgData = tctx.getImageData(0, 0, smallW, smallH).data;
+
+    const n = smallW * smallH;
+    labArr = new Float32Array(n * 3);
+    rgbArr = new Uint8Array(n * 3);
+
+    for(let i = 0; i < n; i++){
+      const r = imgData[i*4], g = imgData[i*4+1], b = imgData[i*4+2];
+      rgbArr[i*3] = r; rgbArr[i*3+1] = g; rgbArr[i*3+2] = b;
+      const lab = rgbToLab(r, g, b);
+      labArr[i*3] = lab[0]; labArr[i*3+1] = lab[1]; labArr[i*3+2] = lab[2];
+    }
+
+    runPipeline();
+  }
+
+  // =================================================================
+  // pipeline: cluster -> gradients -> hover masks -> render
+  // (deferred one frame so the loading indicator can actually paint)
+  // =================================================================
+  function runPipeline(){
+    if(!labArr) return;
+    setLoading(true);
+
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        try{
+          const k = parseInt(kRange.value, 10);
+          const algo = algoSelect.value;
+          const n = smallW * smallH;
+
+          const labels = algo === 'kmeans'
+            ? kmeansCluster(labArr, n, k)
+            : medianCutCluster(labArr, n, k);
+
+          const gradients = buildGradients(labels, k, n);
+          maskCanvases = buildMasks(labels, k, smallW, smallH);
+          renderGradientItems(gradients);
+
+          clusterMeta.textContent = algo === 'kmeans'
+            ? ('k-means · ' + k + ' groups')
+            : ('median-cut · ' + k + ' groups');
+        } finally {
+          setLoading(false);
+        }
+      }, 20);
+    });
+  }
+
+  function setLoading(on){
+    loadingOverlay.classList.toggle('show', on);
+  }
+
+  // =================================================================
+  // build a sorted-gradient CSS string per cluster (sort by L, then chroma)
+  // =================================================================
+  // Each group is built as a fixed ramp across the full 0-100% L* range
+  // (matching real percentage lightness), regardless of which tones the
+  // group actually contains. Bins with no source pixels are filled by
+  // carrying the nearest neighboring bin's color forward, then backward
+  // for any leading gap before the first real sample.
+  const GRADIENT_BINS = 51; // step of 2 across L 0..100
+  const BIN_STEP = 100 / (GRADIENT_BINS - 1);
+
+  function buildGradients(labels, k, n){
+    const sumR = new Float64Array(k * GRADIENT_BINS);
+    const sumG = new Float64Array(k * GRADIENT_BINS);
+    const sumB = new Float64Array(k * GRADIENT_BINS);
+    const cnt  = new Float64Array(k * GRADIENT_BINS);
+    const clusterCount = new Float64Array(k);
+    const minL = new Float64Array(k).fill(Infinity);
+    const maxL = new Float64Array(k).fill(-Infinity);
+
+    for(let i = 0; i < n; i++){
+      const c = labels[i];
+      const L = labArr[i*3];
+      clusterCount[c]++;
+      if(L < minL[c]) minL[c] = L;
+      if(L > maxL[c]) maxL[c] = L;
+
+      let bin = Math.round(L / BIN_STEP);
+      if(bin < 0) bin = 0;
+      if(bin > GRADIENT_BINS - 1) bin = GRADIENT_BINS - 1;
+
+      const idx = c * GRADIENT_BINS + bin;
+      sumR[idx] += rgbArr[i*3];
+      sumG[idx] += rgbArr[i*3+1];
+      sumB[idx] += rgbArr[i*3+2];
+      cnt[idx]  += 1;
+    }
+
+    const results = [];
+    for(let c = 0; c < k; c++){
+      if(clusterCount[c] === 0){
+        results.push({
+          css: 'linear-gradient(90deg, #222 0%, #222 100%)', pct: '0.0', dataRange: '—',
+          stopsRGB: new Array(GRADIENT_BINS).fill([34, 34, 34])
+        });
+        continue;
+      }
+
+      const colors = new Array(GRADIENT_BINS).fill(null);
+      for(let b = 0; b < GRADIENT_BINS; b++){
+        const idx = c * GRADIENT_BINS + b;
+        if(cnt[idx] > 0){
+          colors[b] = [ sumR[idx]/cnt[idx], sumG[idx]/cnt[idx], sumB[idx]/cnt[idx] ];
+        }
+      }
+
+      // forward fill
+      let last = null;
+      for(let b = 0; b < GRADIENT_BINS; b++){
+        if(colors[b]) last = colors[b];
+        else if(last) colors[b] = last;
+      }
+      // backward fill (covers any leading gap before the first sample)
+      let next = null;
+      for(let b = GRADIENT_BINS - 1; b >= 0; b--){
+        if(colors[b]) next = colors[b];
+        else if(next) colors[b] = next;
+      }
+
+      const stops = [];
+      for(let b = 0; b < GRADIENT_BINS; b++){
+        const [r, g, bl] = colors[b];
+        const pct = b * BIN_STEP;
+        stops.push('rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(bl) + ') ' + pct.toFixed(1) + '%');
+      }
+
+      const pct = (clusterCount[c] / n * 100).toFixed(1);
+      const dataRange = minL[c].toFixed(0) + '→' + maxL[c].toFixed(0);
+
+      results.push({
+        css: 'linear-gradient(90deg, ' + stops.join(', ') + ')',
+        pct, dataRange,
+        stopsRGB: colors
+      });
+    }
+    return results;
+  }
+
+  // =================================================================
+  // build one small offscreen "scrim" canvas per cluster:
+  // transparent where the pixel belongs to the cluster, dark elsewhere.
+  // scaled up on hover via drawImage (nearest-neighbor) — very cheap.
+  // =================================================================
+  function buildMasks(labels, k, w, h){
+    const canvases = [];
+    const n = w * h;
+
+    for(let c = 0; c < k; c++){
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const imageData = ctx.createImageData(w, h);
+      const data = imageData.data;
+
+      for(let i = 0; i < n; i++){
+        const belongs = labels[i] === c;
+        const o = i * 4;
+        data[o] = 0; data[o+1] = 0; data[o+2] = 0;
+        data[o+3] = belongs ? 0 : 215; // transparent for the matching group, dark scrim elsewhere
+      }
+      ctx.putImageData(imageData, 0, 0);
+      canvases.push(canvas);
+    }
+    return canvases;
+  }
+
+  // =================================================================
+  // render gradient strip UI + hover wiring
+  // =================================================================
+  function renderGradientItems(gradients){
+    gradientGrid.innerHTML = '';
+    currentGradients = gradients;
+    selectedIdx = -1;
+    previewIdx = -1;
+    clearChromaCurve();
+    updateChromaSub(-1);
+    mapsSub.textContent = gradients.length + ' groups by chroma · each ramped across full 0–100% luminance';
+
+    gradients.forEach((g, idx) => {
+      const item = document.createElement('div');
+      item.className = 'gradient-item';
+
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.background = g.css;
+
+      const info = document.createElement('div');
+      info.className = 'info';
+      info.innerHTML =
+        '<span><span class="idx">#' + (idx+1) + '</span> &nbsp;' + g.pct + '% of pixels &nbsp;·&nbsp; source L ' + g.dataRange + '</span>';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'copy-btn';
+      copyBtn.textContent = 'Copy CSS';
+      copyBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        navigator.clipboard.writeText(g.css).then(() => {
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = 'Copy CSS'; }, 1200);
+        });
+      });
+      info.appendChild(copyBtn);
+
+      item.appendChild(bar);
+      item.appendChild(info);
+
+      item.addEventListener('mouseenter', () => {
+        if(selectedIdx === -1){
+          previewIdx = idx;
+          drawOverlay(idx);
+          drawChromaCurve(idx);
+          updateChromaSub(idx, 'preview');
+        }
+      });
+      item.addEventListener('mouseleave', () => {
+        if(selectedIdx === -1){
+          previewIdx = -1;
+          clearOverlay();
+          clearChromaCurve();
+          updateChromaSub(-1);
+        }
+      });
+      item.addEventListener('click', (ev) => {
+        if(ev.target.closest('.copy-btn')) return;
+        if(selectedIdx === idx){
+          selectedIdx = -1;
+          item.classList.remove('pinned');
+          clearOverlay();
+          clearChromaCurve();
+          updateChromaSub(-1);
+        } else {
+          gradientGrid.querySelectorAll('.gradient-item.pinned').forEach(el => el.classList.remove('pinned'));
+          selectedIdx = idx;
+          item.classList.add('pinned');
+          drawOverlay(idx);
+          drawChromaCurve(idx);
+          updateChromaSub(idx, 'locked');
+        }
+      });
+
+      gradientGrid.appendChild(item);
+    });
+  }
+
+  function drawOverlay(idx){
+    if(!highlightToggle.checked) return;
+    if(!maskCanvases[idx]) return;
+    octx.imageSmoothingEnabled = false;
+    octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    octx.drawImage(maskCanvases[idx], 0, 0, overlayCanvas.width, overlayCanvas.height);
+  }
+
+  function clearOverlay(){
+    octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+  }
+
+  // =================================================================
+  // chroma-plane: hue (x) is always the x-axis; y-axis is either OKLCH
+  // chroma or HSV saturation, depending on currentSpace. Background is a
+  // fixed reference slice (OKLCH: L·75%, HSV: V·100%); the traced curve
+  // uses each stop's own lightness/value, so it can range outside the
+  // shaded background region.
+  // =================================================================
+  const SPACE_CONFIG = {
+    oklch: {
+      title: 'OKLCH plane — hue × chroma',
+      axisLabel: 'chroma',
+      maxY: OKLCH_CMAX,
+      yTickTop: OKLCH_CMAX.toFixed(2),
+      yTickBottom: '0',
+      note: "Shaded region is the in-gamut area at a fixed L·75% reference slice. The traced path follows each stop's own lightness, so points can fall outside the shaded area.",
+      point(r, g, b){ const [, C, h] = rgbToOklch(r, g, b); return [h, C]; },
+      renderBackground: renderOklchBackground
+    },
+    hsv: {
+      title: 'HSV plane — hue × saturation',
+      axisLabel: 'saturation',
+      maxY: 1,
+      yTickTop: '100%',
+      yTickBottom: '0%',
+      note: "Background rendered at a fixed V·100% reference slice — pure hues at full brightness. The traced path follows each stop's own value (brightness), independent of the background slice.",
+      point(r, g, b){ const [h, s] = rgbToHsv(r, g, b); return [h, s]; },
+      renderBackground: renderHsvBackground
+    }
+  };
+
+  function renderOklchBackground(){
+    const imgData = pctx.createImageData(CHROMA_W, CHROMA_H);
+    const data = imgData.data;
+    for(let y = 0; y < CHROMA_H; y++){
+      const chroma = (1 - y / (CHROMA_H - 1)) * OKLCH_CMAX;
+      for(let x = 0; x < CHROMA_W; x++){
+        const hue = x / (CHROMA_W - 1) * 360;
+        const [rl, gl, bl] = oklchToLinearRgb(PLANE_L, chroma, hue);
+        const o = (y * CHROMA_W + x) * 4;
+        if(rl < -0.001 || rl > 1.001 || gl < -0.001 || gl > 1.001 || bl < -0.001 || bl > 1.001){
+          data[o+3] = 0; // out of sRGB gamut at this L — leave transparent
+        } else {
+          data[o]   = Math.round(linearToSrgb01(rl) * 255);
+          data[o+1] = Math.round(linearToSrgb01(gl) * 255);
+          data[o+2] = Math.round(linearToSrgb01(bl) * 255);
+          data[o+3] = 255;
+        }
+      }
+    }
+    pctx.putImageData(imgData, 0, 0);
+  }
+
+  function renderHsvBackground(){
+    // every (h,s,V) maps to a valid RGB, so this fills the whole rect — no gamut clipping
+    const imgData = pctx.createImageData(CHROMA_W, CHROMA_H);
+    const data = imgData.data;
+    for(let y = 0; y < CHROMA_H; y++){
+      const sat = 1 - y / (CHROMA_H - 1);
+      for(let x = 0; x < CHROMA_W; x++){
+        const hue = x / (CHROMA_W - 1) * 360;
+        const [r, g, b] = hsvToRgb(hue, sat, HSV_V);
+        const o = (y * CHROMA_W + x) * 4;
+        data[o]   = Math.round(r);
+        data[o+1] = Math.round(g);
+        data[o+2] = Math.round(b);
+        data[o+3] = 255;
+      }
+    }
+    pctx.putImageData(imgData, 0, 0);
+  }
+
+  function renderChromaBackground(){
+    SPACE_CONFIG[currentSpace].renderBackground();
+  }
+
+  function spaceToCanvasXY(hue, val){
+    const maxY = SPACE_CONFIG[currentSpace].maxY;
+    const x = (hue / 360) * CHROMA_W;
+    const y = (1 - Math.min(val, maxY) / maxY) * CHROMA_H;
+    return [x, y];
+  }
+
+  function drawChromaMarker(x, y, rgb, shape){
+    coctx.save();
+    coctx.translate(x, y);
+    coctx.fillStyle = 'rgb(' + Math.round(rgb[0]) + ',' + Math.round(rgb[1]) + ',' + Math.round(rgb[2]) + ')';
+    coctx.strokeStyle = '#fff';
+    coctx.lineWidth = 1.4;
+    if(shape === 'diamond'){
+      coctx.beginPath();
+      coctx.moveTo(0, -6); coctx.lineTo(6, 0); coctx.lineTo(0, 6); coctx.lineTo(-6, 0);
+      coctx.closePath();
+    } else {
+      coctx.beginPath();
+      coctx.arc(0, 0, 4.5, 0, Math.PI*2);
+    }
+    coctx.fill();
+    coctx.stroke();
+    coctx.restore();
+  }
+
+  function drawChromaCurve(idx, highlightBin){
+    coctx.clearRect(0, 0, CHROMA_W, CHROMA_H);
+    const g = currentGradients[idx];
+    if(!g || !g.stopsRGB) return;
+
+    const pointFn = SPACE_CONFIG[currentSpace].point;
+    const pts = g.stopsRGB.map(([r, gg, b]) => {
+      const [hue, val] = pointFn(r, gg, b);
+      return spaceToCanvasXY(hue, val);
+    });
+
+    // dark underlay stroke for contrast against light backgrounds, then the bright path on top
+    [ ['rgba(0,0,0,0.6)', 4], ['#ffb238', 2] ].forEach(([style, w]) => {
+      coctx.strokeStyle = style;
+      coctx.lineWidth = w;
+      coctx.lineJoin = 'round';
+      coctx.lineCap = 'round';
+      coctx.beginPath();
+      pts.forEach(([x, y], i) => i === 0 ? coctx.moveTo(x, y) : coctx.lineTo(x, y));
+      coctx.stroke();
+    });
+
+    // sparse dots along the path colored by each stop's actual color
+    for(let i = 0; i < pts.length; i += 5){
+      drawChromaMarker(pts[i][0], pts[i][1], g.stopsRGB[i], 'dot');
+    }
+    drawChromaMarker(pts[0][0], pts[0][1], g.stopsRGB[0], 'dot');
+    drawChromaMarker(pts[pts.length-1][0], pts[pts.length-1][1], g.stopsRGB[g.stopsRGB.length-1], 'diamond');
+
+    if(highlightBin != null && pts[highlightBin]){
+      const [x, y] = pts[highlightBin];
+      coctx.beginPath();
+      coctx.arc(x, y, 7, 0, Math.PI*2);
+      coctx.strokeStyle = '#fff';
+      coctx.lineWidth = 2;
+      coctx.stroke();
+    }
+  }
+
+  function clearChromaCurve(){
+    coctx.clearRect(0, 0, CHROMA_W, CHROMA_H);
+    chromaTooltip.classList.remove('show');
+  }
+
+  function updateChromaSub(idx, mode){
+    if(idx == null || idx < 0){
+      chromaSub.textContent = 'Click a gradient strip to trace its path';
+      return;
+    }
+    chromaSub.textContent = (mode === 'locked' ? 'Locked — ' : 'Previewing — ') +
+      '#' + (idx + 1) + ' path · dot = start, diamond = end';
+  }
+
+  function activeChromaIdx(){
+    return selectedIdx >= 0 ? selectedIdx : previewIdx;
+  }
+
+  // ---------------- color-space switching ----------------
+  function setColorSpace(space){
+    if(space === currentSpace || !SPACE_CONFIG[space]) return;
+    currentSpace = space;
+    chromaSpaceToggle.querySelectorAll('.chroma-space-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.space === space);
+    });
+    const cfg = SPACE_CONFIG[space];
+    chromaTitle.textContent = cfg.title;
+    chromaYLabel.textContent = cfg.axisLabel;
+    chromaYTickTop.textContent = cfg.yTickTop;
+    chromaYTickBottom.textContent = cfg.yTickBottom;
+    chromaNote.textContent = cfg.note;
+    renderChromaBackground();
+    const idx = activeChromaIdx();
+    if(idx >= 0) drawChromaCurve(idx); else clearChromaCurve();
+    chromaTooltip.classList.remove('show');
+  }
+
+  chromaSpaceToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chroma-space-btn');
+    if(btn) setColorSpace(btn.dataset.space);
+  });
+
+  // ---------------- zoom / pan ----------------
+  function applyView(){
+    const t = 'translate(' + view.tx + 'px,' + view.ty + 'px) scale(' + view.scale + ')';
+    chromaPlaneCanvas.style.transform = t;
+    chromaOverlayCanvas.style.transform = t;
+    chromaResetBtn.disabled = (view.scale <= 1.0001 && Math.abs(view.tx) < 0.5 && Math.abs(view.ty) < 0.5);
+  }
+
+  function resetView(){
+    view = { scale: 1, tx: 0, ty: 0 };
+    applyView();
+    const idx = activeChromaIdx();
+    if(idx >= 0) drawChromaCurve(idx);
+    chromaTooltip.classList.remove('show');
+  }
+
+  chromaResetBtn.addEventListener('click', resetView);
+
+  chromaPlaneWrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = chromaPlaneWrap.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    const newScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.scale * factor));
+    if(newScale === view.scale) return;
+    const k = newScale / view.scale;
+    let tx = mx - (mx - view.tx) * k;
+    let ty = my - (my - view.ty) * k;
+    const minTx = rect.width * (1 - newScale), minTy = rect.height * (1 - newScale);
+    tx = Math.min(0, Math.max(minTx, tx));
+    ty = Math.min(0, Math.max(minTy, ty));
+    view.scale = newScale; view.tx = tx; view.ty = ty;
+    applyView();
+    onChromaPointerMove(e);
+  }, { passive: false });
+
+  // ---------------- hover-to-read position along the curve ----------------
+  function onChromaPointerMove(e){
+    const idx = activeChromaIdx();
+    if(idx < 0 || !currentGradients[idx]){ chromaTooltip.classList.remove('show'); return; }
+
+    const rect = chromaPlaneWrap.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const qx = (mx - view.tx) / view.scale;
+    const qy = (my - view.ty) / view.scale;
+    const px = qx / rect.width * CHROMA_W;
+    const py = qy / rect.height * CHROMA_H;
+
+    const g = currentGradients[idx];
+    const pointFn = SPACE_CONFIG[currentSpace].point;
+    let bestBin = 0, bestD = Infinity;
+    for(let i = 0; i < g.stopsRGB.length; i++){
+      const [r, gg, b] = g.stopsRGB[i];
+      const [hue, val] = pointFn(r, gg, b);
+      const [x, y] = spaceToCanvasXY(hue, val);
+      const d = (x - px)**2 + (y - py)**2;
+      if(d < bestD){ bestD = d; bestBin = i; }
+    }
+    drawChromaCurve(idx, bestBin);
+
+    const [r, gg, b] = g.stopsRGB[bestBin];
+    const [hue, val] = pointFn(r, gg, b);
+    const valLabel = currentSpace === 'hsv' ? (val * 100).toFixed(0) + '%' : val.toFixed(3);
+    const valUnit = currentSpace === 'hsv' ? 'S' : 'C';
+    chromaTooltip.textContent = 'L ' + (bestBin * BIN_STEP).toFixed(0) + '% · H ' + hue.toFixed(0) + '° · ' + valUnit + ' ' + valLabel;
+    chromaTooltip.style.left = mx + 'px';
+    chromaTooltip.style.top = my + 'px';
+    chromaTooltip.classList.add('show');
+  }
+
+  chromaPlaneWrap.addEventListener('mousemove', onChromaPointerMove);
+  chromaPlaneWrap.addEventListener('mouseleave', () => {
+    const idx = activeChromaIdx();
+    if(idx >= 0) drawChromaCurve(idx);
+    chromaTooltip.classList.remove('show');
+  });
+
+  applyView();
+  renderChromaBackground();
+
+  // =================================================================
+  // event wiring
+  // =================================================================
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' ') fileInput.click();
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if(e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  ['dragenter','dragover'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      dropzone.classList.add('drag');
+    });
+  });
+  ['dragleave','drop'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      dropzone.classList.remove('drag');
+    });
+  });
+  dropzone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(file) handleFile(file);
+  });
+
+  kRange.addEventListener('input', () => { kReadout.textContent = kRange.value; });
+
+  regenBtn.addEventListener('click', runPipeline);
+
+  highlightToggle.addEventListener('change', () => {
+    if(!highlightToggle.checked) clearOverlay();
+  });
+
+  window.addEventListener('paste', (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if(!items) return;
+    for(const it of items){
+      if(it.type.startsWith('image/')){
+        handleFile(it.getAsFile());
+        break;
+      }
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
