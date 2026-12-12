@@ -666,7 +666,7 @@
     ]
   },
   "src/routes/apps.jsx?pick=default&pick=$css": {
-    "file": "assets/apps-BIZ2KBZa.js",
+    "file": "assets/apps-DON3uZ1C.js",
     "name": "apps",
     "src": "src/routes/apps.jsx?pick=default&pick=$css",
     "isEntry": true,
@@ -771,7 +771,7 @@
     ]
   },
   "virtual:$vinxi/handler/client": {
-    "file": "assets/client-CoUf0Q56.js",
+    "file": "assets/client-Bp_IFNeE.js",
     "name": "client",
     "src": "virtual:$vinxi/handler/client",
     "isEntry": true,
