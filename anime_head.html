@@ -122,6 +122,10 @@
         pointer-events: auto;
       }
 
+      .view-tools.is-collapsed > :not(#btn-reset-view) {
+        display: none;
+      }
+
       .tool-box {
         background: var(--surface);
         border: 1px solid var(--border);
@@ -538,6 +542,16 @@
 
           <div class="tool-box">
             <div class="tool-row">
+              <span>Contour Lines</span>
+              <div class="seg-group" role="group" aria-label="Contour lines">
+                <button type="button" class="btn" id="btn-contour-on" aria-pressed="false">ON</button>
+                <button type="button" class="btn" id="btn-contour-off" aria-pressed="true">OFF</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tool-box">
+            <div class="tool-row">
               <span>3D Anaglyph</span>
               <div class="seg-group" role="group" aria-label="3D anaglyph">
                 <button type="button" class="btn" id="btn-ana-on" aria-pressed="false">ON</button>
@@ -633,6 +647,11 @@
               <span class="seg-label">Mode</span>
               <button type="button" class="btn" id="btn-light-on" aria-pressed="true">Cel Spotlight</button>
               <button type="button" class="btn" id="btn-light-off" aria-pressed="false">Unlit Flat</button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Shading style">
+              <span class="seg-label">Shading</span>
+              <button type="button" class="btn" id="btn-shade-cel" aria-pressed="true">Cel Flat</button>
+              <button type="button" class="btn" id="btn-shade-plastic" aria-pressed="false">Plastic</button>
             </div>
             <div class="seg-group" role="group" aria-label="Spotlight guide">
               <span class="seg-label">Light Marker</span>
@@ -845,6 +864,31 @@
         rightColor: '#00ffff',
         mono: false,
       };
+      // =========================================================================
+      // EDIT ME: contour lines + shading defaults
+      //   Contour lines are slice lines wrapped over the form (horizontal + optional vertical).
+      //   enabled   start with contour lines on?
+      //   vertical  also draw vertical lines (slices across the width of the head)
+      //   spacing   distance between lines in model units (smaller = denser)
+      //   color     line color
+      //   opacity   line strength, 0 to 1
+      //   widthPx   approximate line thickness in screen pixels
+      //   SHADING_DEFAULT: 'cel' (flat toon) or 'plastic' (smooth + glossy)
+      // =========================================================================
+      const CONTOUR_DEFAULTS = {
+        enabled: false,
+        vertical: true,
+        spacing: 0.09,
+        color: '#3a3a44',
+        opacity: 0.6,
+        widthPx: 1.3,
+      };
+      const SHADING_DEFAULT = 'cel';
+      // Plastic shading is matte with a soft fresnel rim (no glossy highlights).
+      //   strength  how bright the rim gets (0 = off)
+      //   power     rim falloff: higher = thinner rim, lower = wider glow
+      const PLASTIC_FRESNEL = { strength: 0.35, power: 3.0 };
+
       const ANAGLYPH_PRESETS = {
         redCyan: { left: '#ff0000', right: '#00ffff' },
         greenMagenta: { left: '#00ff00', right: '#ff00ff' },
@@ -1462,6 +1506,15 @@
         uSurfaceMode: { value: 0.0 },      // 0 = Kamiashi Planes, 1 = Clay Study
         uShadowContrast: { value: 0.62 },
         uEarAoEnabled: { value: 1.0 },
+        uShadingMode: { value: SHADING_DEFAULT === 'plastic' ? 1.0 : 0.0 }, // 0 = cel, 1 = plastic
+        uFresnelStrength: { value: PLASTIC_FRESNEL.strength },
+        uFresnelPower: { value: PLASTIC_FRESNEL.power },
+        uContour: { value: CONTOUR_DEFAULTS.enabled ? 1.0 : 0.0 },
+        uContourVertical: { value: CONTOUR_DEFAULTS.vertical ? 1.0 : 0.0 },
+        uContourSpacing: { value: CONTOUR_DEFAULTS.spacing },
+        uContourColor: { value: new THREE.Color(CONTOUR_DEFAULTS.color) },
+        uContourOpacity: { value: CONTOUR_DEFAULTS.opacity },
+        uContourWidth: { value: CONTOUR_DEFAULTS.widthPx },
       };
 
       function createCelReferenceMaterial(partId) {
@@ -1473,6 +1526,15 @@
           shader.uniforms.uSurfaceMode = sharedUniforms.uSurfaceMode;
           shader.uniforms.uShadowContrast = sharedUniforms.uShadowContrast;
           shader.uniforms.uEarAoEnabled = sharedUniforms.uEarAoEnabled;
+          shader.uniforms.uShadingMode = sharedUniforms.uShadingMode;
+          shader.uniforms.uFresnelStrength = sharedUniforms.uFresnelStrength;
+          shader.uniforms.uFresnelPower = sharedUniforms.uFresnelPower;
+          shader.uniforms.uContour = sharedUniforms.uContour;
+          shader.uniforms.uContourSpacing = sharedUniforms.uContourSpacing;
+          shader.uniforms.uContourVertical = sharedUniforms.uContourVertical;
+          shader.uniforms.uContourColor = sharedUniforms.uContourColor;
+          shader.uniforms.uContourOpacity = sharedUniforms.uContourOpacity;
+          shader.uniforms.uContourWidth = sharedUniforms.uContourWidth;
           shader.uniforms.uPartId = { value: partId };
 
           shader.vertexShader = shader.vertexShader
@@ -1482,12 +1544,14 @@
                attribute vec3 aBasePos;
                attribute float aAo;
                varying vec3 vBasePos;
+               varying vec3 vObjPos;
                varying float vAo;`,
             )
             .replace(
               '#include <begin_vertex>',
               `#include <begin_vertex>
                vBasePos = aBasePos;
+               vObjPos = position;
                vAo = aAo;`,
             );
 
@@ -1500,7 +1564,17 @@
                uniform float uShadowContrast;
                uniform float uEarAoEnabled;
                uniform float uPartId;
+               uniform float uShadingMode;
+               uniform float uFresnelStrength;
+               uniform float uFresnelPower;
+               uniform float uContour;
+               uniform float uContourSpacing;
+               uniform float uContourVertical;
+               uniform vec3 uContourColor;
+               uniform float uContourOpacity;
+               uniform float uContourWidth;
                varying vec3 vBasePos;
+               varying vec3 vObjPos;
                varying float vAo;
 
                float aaStep(float edge, float val) {
@@ -1648,9 +1722,42 @@
                float aoShaded = mix(0.55 + 0.45 * aoFactor, aoFactor, 0.65 + 0.35 * uShadowContrast);
                vec3 celColor = diffuseColor.rgb * litTint * aoShaded;
 
+               // Plastic shading: smooth Lambert (keeps real shadow map) + ambient fill + fresnel rim
+               vec3 nrm = normalize(normal);
+               vec3 vdir = normalize(vViewPosition);
+               vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+               float hemi = 0.5 + 0.5 * dot(nrm, upV);
+               float ambAmt = mix(0.26, 0.08, uShadowContrast) * mix(0.75, 1.25, hemi);
+               vec3 plasticColor = (reflectedLight.directDiffuse * 1.08 + diffuseColor.rgb * ambAmt) * mix(1.0, aoFactor, 0.85);
+               // Fresnel rim: edges facing away from the camera glow softly, which reads as depth (matte, no gloss)
+               float fres = pow(1.0 - clamp(dot(nrm, vdir), 0.0, 1.0), uFresnelPower);
+               float rimLit = mix(0.45, 1.0, smoothstep(0.0, 0.35, litRatio));
+               vec3 rimTint = mix(vec3(1.0), diffuseColor.rgb, 0.35);
+               plasticColor += rimTint * fres * uFresnelStrength * rimLit * mix(0.7, 1.0, hemi);
+
+               vec3 shadedColor = mix(celColor, plasticColor, uShadingMode);
+
                // Pure flat unlit display colors when lighting is toggled OFF
                vec3 unlitColor = diffuseColor.rgb;
-               vec3 finalOut = mix(unlitColor, celColor, uLightingEnabled);
+               vec3 finalOut = mix(unlitColor, shadedColor, uLightingEnabled);
+
+               // Contour lines: horizontal slices through the deformed form, constant screen-space width
+               float cy = vObjPos.y;
+               float cFw = max(fwidth(cy), 0.00001);
+               float cw = cFw * uContourWidth;
+               float cd = abs(fract(cy / uContourSpacing + 0.5) - 0.5) * uContourSpacing;
+               float cLine = 1.0 - smoothstep(0.35 * cw, 0.85 * cw, cd);
+               float cFade = 1.0 - smoothstep(0.25, 0.5, cFw / uContourSpacing);
+               // Vertical lines: slices at constant x
+               float cx = vObjPos.x;
+               float cFwX = max(fwidth(cx), 0.00001);
+               float cwX = cFwX * uContourWidth;
+               float cdX = abs(fract(cx / uContourSpacing + 0.5) - 0.5) * uContourSpacing;
+               float cLineX = 1.0 - smoothstep(0.35 * cwX, 0.85 * cwX, cdX);
+               float cFadeX = 1.0 - smoothstep(0.25, 0.5, cFwX / uContourSpacing);
+               cLine = max(cLine * cFade, cLineX * cFadeX * uContourVertical);
+               cFade = 1.0;
+               finalOut = mix(finalOut, uContourColor, cLine * cFade * uContourOpacity * uContour);
 
                reflectedLight.directDiffuse = finalOut;
                reflectedLight.indirectDiffuse = vec3(0.0);
@@ -1784,6 +1891,8 @@
         surfaceMode: 'planes', // 'planes' | 'clay'
         outlineEnabled: true,
         earAoEnabled: true,
+        shadingMode: SHADING_DEFAULT, // 'cel' | 'plastic'
+        contoursEnabled: CONTOUR_DEFAULTS.enabled,
         activePreset: 'threeQuarterL',
       };
 
@@ -2125,6 +2234,7 @@
       const btnToggleDock = document.getElementById('btn-toggle-dock');
       function setDockVisible(visible) {
         dock.classList.toggle('is-hidden', !visible);
+        document.querySelector('.view-tools').classList.toggle('is-collapsed', !visible);
         btnToggleDock.textContent = visible ? 'Hide' : 'Controls';
         btnToggleDock.setAttribute('aria-expanded', String(visible));
       }
@@ -2202,6 +2312,24 @@
       window.addEventListener('keyup', (e) => heldKeys.delete(e.key.toLowerCase()));
       window.addEventListener('blur', () => heldKeys.clear());
 
+      // Contour line controls
+      const btnContourOn = document.getElementById('btn-contour-on');
+      const btnContourOff = document.getElementById('btn-contour-off');
+      function syncContourUI() {
+        sharedUniforms.uContour.value = state.contoursEnabled ? 1.0 : 0.0;
+        btnContourOn.setAttribute('aria-pressed', String(state.contoursEnabled));
+        btnContourOff.setAttribute('aria-pressed', String(!state.contoursEnabled));
+        requestRender();
+      }
+      btnContourOn.addEventListener('click', () => {
+        state.contoursEnabled = true;
+        syncContourUI();
+      });
+      btnContourOff.addEventListener('click', () => {
+        state.contoursEnabled = false;
+        syncContourUI();
+      });
+
       // Anaglyph controls
       const btnAnaOn = document.getElementById('btn-ana-on');
       const btnAnaOff = document.getElementById('btn-ana-off');
@@ -2276,6 +2404,8 @@
       const btnLightOn = document.getElementById('btn-light-on');
       const btnLightOff = document.getElementById('btn-light-off');
       const btnGuideToggle = document.getElementById('btn-guide-toggle');
+      const btnShadeCel = document.getElementById('btn-shade-cel');
+      const btnShadePlastic = document.getElementById('btn-shade-plastic');
       const sliderAz = document.getElementById('slider-light-az');
       const sliderEl = document.getElementById('slider-light-el');
       const sliderContrast = document.getElementById('slider-shadow-contrast');
@@ -2288,6 +2418,11 @@
         const on = state.lightingEnabled;
         sharedUniforms.uLightingEnabled.value = on ? 1.0 : 0.0;
         sharedUniforms.uShadowContrast.value = state.shadowContrast;
+        sharedUniforms.uShadingMode.value = state.shadingMode === 'plastic' ? 1.0 : 0.0;
+        btnShadeCel.setAttribute('aria-pressed', String(state.shadingMode !== 'plastic'));
+        btnShadePlastic.setAttribute('aria-pressed', String(state.shadingMode === 'plastic'));
+        btnShadeCel.disabled = !on;
+        btnShadePlastic.disabled = !on;
         spotLight.visible = on;
 
         btnQuickLight.setAttribute('aria-pressed', String(on));
@@ -2326,6 +2461,14 @@
         state.lightingEnabled = false;
         syncLightingUI();
       });
+      btnShadeCel.addEventListener('click', () => {
+        state.shadingMode = 'cel';
+        syncLightingUI();
+      });
+      btnShadePlastic.addEventListener('click', () => {
+        state.shadingMode = 'plastic';
+        syncLightingUI();
+      });
       btnGuideToggle.addEventListener('click', () => {
         state.lightGuideVisible = !state.lightGuideVisible;
         syncLightingUI();
@@ -2347,6 +2490,7 @@
         state.lightAzimuthDeg = 38;
         state.lightElevationDeg = 42;
         state.shadowContrast = 0.62;
+        state.shadingMode = SHADING_DEFAULT;
         state.lightGuideVisible = true;
         syncLightingUI();
       });
@@ -2509,6 +2653,7 @@
       syncLightingUI();
       syncAnatomyUI(false);
       syncAnaglyphUI();
+      syncContourUI();
       goToPreset('threeQuarterL', true);
       renderOnce();
       document.body.dataset.state = 'ready';
