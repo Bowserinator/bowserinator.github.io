@@ -1,0 +1,2517 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Anime Head Reference</title>
+    <meta
+      name="description"
+      content="Interactive 3D anime head reference model with realistic ears, toggleable neck and shoulders, adjustable head ratios, and cel-shaded spotlight lighting."
+    />
+    <meta property="og:title" content="Anime Head Reference" />
+    <meta
+      property="og:description"
+      content="Interactive 3D anime head reference model with realistic ears, toggleable neck and shoulders, adjustable head ratios, and cel-shaded spotlight lighting."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-canvas: #f7f7f5;
+        --surface: #ffffff;
+        --surface-muted: #f2f2ef;
+        --border: #d4d4ce;
+        --border-strong: #9e9e97;
+        --ink: #18181b;
+        --ink-muted: #58585f;
+        --accent: #2563a8;
+        --accent-ink: #ffffff;
+        --accent-tint: #ebf3fb;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        border-radius: 0 !important;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg-canvas);
+        color: var(--ink);
+        font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 13px;
+        line-height: 1.35;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+      }
+
+      #viewport {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+
+      #viewport:active {
+        cursor: grabbing;
+      }
+
+      #viewport canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .top-bar {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 20;
+      }
+
+      .left-col {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        pointer-events: none;
+      }
+
+      .left-col > * {
+        pointer-events: auto;
+      }
+
+      .view-tools {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        width: 236px;
+        pointer-events: none;
+      }
+
+      .view-tools > * {
+        pointer-events: auto;
+      }
+
+      .tool-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .tool-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .tool-row > span {
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .ana-settings {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+      }
+
+      .ana-settings[hidden] {
+        display: none;
+      }
+
+      .ana-presets {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
+
+      .ana-presets .btn {
+        padding: 5px 4px;
+        font-size: 11px;
+        min-height: 28px;
+      }
+
+      .color-field {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      input[type='color'] {
+        width: 44px;
+        height: 24px;
+        padding: 0;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        cursor: pointer;
+      }
+
+      .hint {
+        font-size: 11px;
+        color: var(--ink-muted);
+        padding: 0 2px;
+      }
+
+      .title-box {
+        pointer-events: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        padding: 7px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .title-box h1 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+      }
+
+      .top-actions {
+        pointer-events: auto;
+        display: flex;
+        gap: 0;
+      }
+
+      .top-actions button + button {
+        margin-left: -1px;
+      }
+
+      .dock {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(760px, calc(100vw - 24px));
+        background: var(--surface);
+        border: 1px solid var(--border);
+        z-index: 20;
+      }
+
+      .dock.is-hidden {
+        display: none;
+      }
+
+      .dock-header {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-muted);
+      }
+
+      .tab-list {
+        display: flex;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .tab-btn {
+        appearance: none;
+        background: transparent;
+        border: 0;
+        border-right: 1px solid var(--border);
+        padding: 9px 16px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-muted);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .tab-btn:hover {
+        background: #eaeae5;
+        color: var(--ink);
+      }
+
+      .tab-btn[aria-selected='true'] {
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: inset 0 -2px 0 var(--accent);
+      }
+
+      .tab-btn:focus-visible,
+      .btn:focus-visible,
+      input[type='range']:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+
+      .dock-body {
+        padding: 12px;
+        max-height: min(38vh, 250px);
+        overflow-y: auto;
+      }
+
+      .panel {
+        display: none;
+      }
+
+      .panel.is-active {
+        display: block;
+      }
+
+      .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .btn {
+        appearance: none;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 7px 10px;
+        min-height: 32px;
+        cursor: pointer;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .btn:hover {
+        background: var(--surface-muted);
+        border-color: var(--border-strong);
+      }
+
+      .btn.is-active,
+      .btn[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .btn-subtle {
+        background: var(--surface-muted);
+        color: var(--ink);
+      }
+
+      .btn-subtle:hover {
+        background: #e7e7e2;
+      }
+
+      .control-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .control-row:last-child {
+        margin-bottom: 0;
+      }
+
+      .seg-group {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .seg-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-muted);
+        margin-right: 8px;
+      }
+
+      .seg-group .btn + .btn {
+        margin-left: -1px;
+      }
+
+      .slider-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 18px;
+      }
+
+      .slider-grid.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .slider-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .slider-item.is-disabled {
+        opacity: 0.42;
+      }
+
+      .slider-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .slider-head label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .slider-val {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      input[type='range'] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 20px;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      input[type='range']:disabled {
+        cursor: not-allowed;
+      }
+
+      input[type='range']::-webkit-slider-runnable-track {
+        height: 4px;
+        background: var(--border);
+      }
+
+      input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 12px;
+        height: 16px;
+        margin-top: -6px;
+        background: var(--ink);
+        border: 1px solid var(--ink);
+      }
+
+      input[type='range']:hover::-webkit-slider-thumb {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+
+      input[type='range']::-moz-range-track {
+        height: 4px;
+        background: var(--border);
+      }
+
+      input[type='range']::-moz-range-thumb {
+        width: 12px;
+        height: 16px;
+        background: var(--ink);
+        border: 1px solid var(--ink);
+      }
+
+      .panel-footer {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      .anatomy-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 18px;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--surface-muted);
+      }
+
+      .toggle-row span {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      @media (max-width: 640px) {
+        .top-bar {
+          top: 8px;
+          left: 8px;
+          right: 8px;
+        }
+
+        .dock {
+          bottom: 8px;
+          width: calc(100vw - 16px);
+        }
+
+        .hint {
+          display: none;
+        }
+
+        .tab-btn {
+          flex: 1 1 0;
+          padding: 10px 6px;
+          text-align: center;
+        }
+
+        .dock-body {
+          padding: 10px;
+          max-height: 42vh;
+        }
+
+        .preset-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .slider-grid,
+        .slider-grid.cols-3,
+        .anatomy-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .btn {
+          min-height: 36px;
+        }
+      }
+    </style>
+  </head>
+  <body data-state="loading">
+    <main id="viewport" data-testid="viewport-canvas" aria-label="3D anime head reference viewport"></main>
+
+    <header class="top-bar">
+      <div class="left-col">
+        <div class="title-box">
+          <h1>Anime Head Reference</h1>
+        </div>
+        <div class="view-tools">
+          <button type="button" id="btn-reset-view" class="btn" title="Reset view to front (also clears roll)">Reset View</button>
+
+          <div class="tool-box">
+            <div class="tool-row">
+              <span>3D Anaglyph</span>
+              <div class="seg-group" role="group" aria-label="3D anaglyph">
+                <button type="button" class="btn" id="btn-ana-on" aria-pressed="false">ON</button>
+                <button type="button" class="btn" id="btn-ana-off" aria-pressed="true">OFF</button>
+              </div>
+            </div>
+
+            <div class="ana-settings" id="ana-settings" hidden>
+              <div class="slider-item">
+                <div class="slider-head">
+                  <label for="slider-ana-sep">Separation</label>
+                  <span class="slider-val" id="val-ana-sep">0.20</span>
+                </div>
+                <input id="slider-ana-sep" type="range" min="0" max="100" step="1" value="20" />
+              </div>
+
+              <div class="ana-presets" role="group" aria-label="Glasses presets">
+                <button type="button" class="btn" data-ana-preset="redCyan" title="Red / Cyan">R / C</button>
+                <button type="button" class="btn" data-ana-preset="greenMagenta" title="Green / Magenta">G / M</button>
+                <button type="button" class="btn" data-ana-preset="blueYellow" title="Blue / Yellow">B / Y</button>
+              </div>
+
+              <label class="color-field" for="ana-color-left">
+                <span>Left eye</span>
+                <input type="color" id="ana-color-left" value="#ff0000" />
+              </label>
+              <label class="color-field" for="ana-color-right">
+                <span>Right eye</span>
+                <input type="color" id="ana-color-right" value="#00ffff" />
+              </label>
+
+              <div class="tool-row">
+                <span>Image</span>
+                <div class="seg-group" role="group" aria-label="Anaglyph color mode">
+                  <button type="button" class="btn" id="btn-ana-color" aria-pressed="true">Color</button>
+                  <button type="button" class="btn" id="btn-ana-mono" aria-pressed="false">Mono</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hint">WASD orbit · Q/E roll</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="btn-quick-neck" class="btn" aria-pressed="true">Neck</button>
+        <button type="button" id="btn-quick-light" class="btn" aria-pressed="true">Lighting</button>
+        <button type="button" id="btn-toggle-dock" class="btn btn-subtle" aria-expanded="true" aria-controls="control-dock">
+          Hide
+        </button>
+      </div>
+    </header>
+
+    <section id="control-dock" class="dock" aria-label="Reference controls">
+      <div class="dock-header">
+        <div class="tab-list" role="tablist" aria-label="Control sections">
+          <button type="button" class="tab-btn" role="tab" id="tab-view" aria-selected="true" aria-controls="panel-view">
+            View
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-lighting" aria-selected="false" aria-controls="panel-lighting">
+            Lighting
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-ratios" aria-selected="false" aria-controls="panel-ratios">
+            Ratios
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-anatomy" aria-selected="false" aria-controls="panel-anatomy">
+            Anatomy
+          </button>
+        </div>
+      </div>
+
+      <div class="dock-body">
+        <!-- View Presets -->
+        <div id="panel-view" class="panel is-active" role="tabpanel" aria-labelledby="tab-view">
+          <div class="preset-grid">
+            <button type="button" class="btn" data-preset="front">Front</button>
+            <button type="button" class="btn" data-preset="half">1/2</button>
+            <button type="button" class="btn is-active" data-preset="threeQuarterL">3/4 Left</button>
+            <button type="button" class="btn" data-preset="threeQuarterR">3/4 Right</button>
+            <button type="button" class="btn" data-preset="sideL">Side Left</button>
+            <button type="button" class="btn" data-preset="sideR">Side Right</button>
+            <button type="button" class="btn" data-preset="back">Back</button>
+            <button type="button" class="btn" data-preset="high">High</button>
+            <button type="button" class="btn" data-preset="low">Low</button>
+            <button type="button" class="btn btn-subtle" data-preset="reset">Reset View</button>
+          </div>
+        </div>
+
+        <!-- Lighting & Cel-Shading -->
+        <div id="panel-lighting" class="panel" role="tabpanel" aria-labelledby="tab-lighting">
+          <div class="control-row">
+            <div class="seg-group" role="group" aria-label="Lighting mode">
+              <span class="seg-label">Mode</span>
+              <button type="button" class="btn" id="btn-light-on" aria-pressed="true">Cel Spotlight</button>
+              <button type="button" class="btn" id="btn-light-off" aria-pressed="false">Unlit Flat</button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Spotlight guide">
+              <span class="seg-label">Light Marker</span>
+              <button type="button" class="btn" id="btn-guide-toggle" aria-pressed="true">Shown</button>
+            </div>
+          </div>
+
+          <div class="slider-grid cols-3" id="lighting-sliders">
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="slider-light-az">Spotlight Azimuth</label>
+                <span class="slider-val" id="val-light-az">38°</span>
+              </div>
+              <input id="slider-light-az" type="range" min="-180" max="180" step="1" value="38" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="slider-light-el">Spotlight Elevation</label>
+                <span class="slider-val" id="val-light-el">42°</span>
+              </div>
+              <input id="slider-light-el" type="range" min="-35" max="85" step="1" value="42" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="slider-shadow-contrast">Shadow Contrast</label>
+                <span class="slider-val" id="val-shadow-contrast">62%</span>
+              </div>
+              <input id="slider-shadow-contrast" type="range" min="15" max="95" step="1" value="62" />
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            <button type="button" class="btn btn-subtle" id="btn-reset-light">Reset Lighting</button>
+          </div>
+        </div>
+
+        <!-- Head Ratios -->
+        <div id="panel-ratios" class="panel" role="tabpanel" aria-labelledby="tab-ratios">
+          <div class="slider-grid">
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-craniumWidth">Cranium Width</label>
+                <span class="slider-val" id="val-craniumWidth">0%</span>
+              </div>
+              <input id="ratio-craniumWidth" data-ratio="craniumWidth" type="range" min="-25" max="25" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-craniumHeight">Cranium Height</label>
+                <span class="slider-val" id="val-craniumHeight">0%</span>
+              </div>
+              <input id="ratio-craniumHeight" data-ratio="craniumHeight" type="range" min="-20" max="25" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-faceLength">Face Length</label>
+                <span class="slider-val" id="val-faceLength">0%</span>
+              </div>
+              <input id="ratio-faceLength" data-ratio="faceLength" type="range" min="-20" max="25" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-jawTaper">Jaw Taper</label>
+                <span class="slider-val" id="val-jawTaper">0%</span>
+              </div>
+              <input id="ratio-jawTaper" data-ratio="jawTaper" type="range" min="-25" max="25" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-chinLength">Chin Length</label>
+                <span class="slider-val" id="val-chinLength">0%</span>
+              </div>
+              <input id="ratio-chinLength" data-ratio="chinLength" type="range" min="-20" max="25" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-noseProjection">Nose Projection</label>
+                <span class="slider-val" id="val-noseProjection">0%</span>
+              </div>
+              <input id="ratio-noseProjection" data-ratio="noseProjection" type="range" min="-30" max="40" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-earScale">Ear Scale</label>
+                <span class="slider-val" id="val-earScale">100%</span>
+              </div>
+              <input id="ratio-earScale" data-ratio="earScale" type="range" min="75" max="130" step="1" value="100" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-earX">Ear Horizontal</label>
+                <span class="slider-val" id="val-earX">0</span>
+              </div>
+              <input id="ratio-earX" data-ratio="earX" type="range" min="-15" max="15" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-earY">Ear Vertical</label>
+                <span class="slider-val" id="val-earY">0</span>
+              </div>
+              <input id="ratio-earY" data-ratio="earY" type="range" min="-25" max="25" step="1" value="0" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label for="ratio-earZ">Ear Forward / Back</label>
+                <span class="slider-val" id="val-earZ">0</span>
+              </div>
+              <input id="ratio-earZ" data-ratio="earZ" type="range" min="-20" max="20" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            <button type="button" class="btn btn-subtle" id="btn-reset-ratios">Reset Ratios</button>
+          </div>
+        </div>
+
+        <!-- Anatomy & Surface -->
+        <div id="panel-anatomy" class="panel" role="tabpanel" aria-labelledby="tab-anatomy">
+          <div class="anatomy-grid">
+            <div class="toggle-row">
+              <span>Neck and Shoulders</span>
+              <div class="seg-group">
+                <button type="button" class="btn" id="btn-neck-on" aria-pressed="true">On</button>
+                <button type="button" class="btn" id="btn-neck-off" aria-pressed="false">Off</button>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <span>Surface Display</span>
+              <div class="seg-group">
+                <button type="button" class="btn" id="btn-surface-planes" aria-pressed="true">Planes</button>
+                <button type="button" class="btn" id="btn-surface-clay" aria-pressed="false">Clay</button>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <span>Ink Outline</span>
+              <div class="seg-group">
+                <button type="button" class="btn" id="btn-outline-on" aria-pressed="true">On</button>
+                <button type="button" class="btn" id="btn-outline-off" aria-pressed="false">Off</button>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <span>Ear Detail Shading</span>
+              <div class="seg-group">
+                <button type="button" class="btn" id="btn-ear-ao-on" aria-pressed="true">On</button>
+                <button type="button" class="btn" id="btn-ear-ao-off" aria-pressed="false">Off</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script type="module">
+      import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+      import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
+      // =========================================================================
+      // EDIT ME: default ear placement (also what "Reset Ratios" returns to)
+      //   scale   1.00 = normal size (slider range 0.75 to 1.30)
+      //   offsetX 0.00 = default; positive moves ears outward, negative inward
+      //                  (slider range -0.15 to +0.15)
+      //   offsetY 0.00 = default; positive moves ears up, negative down
+      //                  (slider range -0.25 to +0.25)
+      //   offsetZ 0.00 = default; positive moves ears forward (toward the face),
+      //                  negative back (slider range -0.20 to +0.20)
+      // Values outside a slider's range still work as defaults, but the slider
+      // will clamp to its min/max once you touch it.
+      // =========================================================================
+      const EAR_DEFAULTS = {
+        scale: 1.13,
+        offsetX: 0.02,
+        offsetY: 0.11,
+        offsetZ: 0.1,
+      };
+
+      // =========================================================================
+      // EDIT ME: keyboard view controls (WASD orbit, Q/E roll)
+      // Flip a sign (or the whole direction) by swapping the key letters in
+      // the keyboard handler further down if a direction feels backwards.
+      // =========================================================================
+      const KEY_ORBIT_DEG_PER_SEC = 100;
+      const KEY_ROLL_DEG_PER_SEC = 90;
+
+      // =========================================================================
+      // EDIT ME: 3D anaglyph defaults
+      //   enabled      start with anaglyph on?
+      //   separation   eye separation in model units (slider range 0.00 to 1.00)
+      //   leftColor    color of the left-eye lens (default red)
+      //   rightColor   color of the right-eye lens (default cyan)
+      //   mono         true = grayscale per-eye images (less color ghosting)
+      // =========================================================================
+      const ANAGLYPH_DEFAULTS = {
+        enabled: false,
+        separation: 0.2,
+        leftColor: '#ff0000',
+        rightColor: '#00ffff',
+        mono: false,
+      };
+      const ANAGLYPH_PRESETS = {
+        redCyan: { left: '#ff0000', right: '#00ffff' },
+        greenMagenta: { left: '#00ff00', right: '#ff00ff' },
+        blueYellow: { left: '#0000ff', right: '#ffff00' },
+      };
+
+      // =========================================================================
+      // 1. Symmetric Anime Head Spherical Radii Data (NLAT=64, NLON=48, Uint16)
+      // =========================================================================
+      const HEAD_RADII_B64 = 'W6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pbqluqW6pLqjyqN6o4qj6qPqpCqkWqRKpHqkeqR6pJqkuqRqpEqkWqSKpJqkmqSapIqkeqR6pGqkGqQ6pKqlGqVKpVqlSqTqpNqlCqVKpYql2qYapmqmqqbqpyqneqe6p/qoOqh6qLqliqS6pIqkmqTKpLqk+qUKpMqkyqS6pOqlGqVqpVqlWqVqpYqlmqWapZqlyqXapiqmeqbKpzqneqd6p9qoOqhaqGqouqj6qUqpmqn6qiqqmqsKq2qrqqxarIqsyqz6rSqteqP6onqiWqJaoiqiqqLaonqiqqMaoxqjqqOKo2qjuqQ6pKqkyqTapQqlOqVqpfqmeqa6p3qn+qiKqIqo+qm6qbqpqqoKqkqqmqr6q1qraqwKrOqtqq4qoDqwyrEqsVqxurKas1qhCqDKoSqguqE6oVqgyqFKoaqhWqHqoZqg2qGKokqiiqNapEqkmqWapYql2qYKpzqoaqkqqaqpqqnKqoqqyqsqq+qsiq1qrtqvCq8qrvquuq/KoEqxqrJaslqySrKKs5q92ps6mwqbGpp6mlqaqpo6mzqbipsam6qbOprqnAqdCp1KncqfSp86kSqiSqPKpWqn2qmqquqrqqxargquaq8ar7qgerE6sSqx2rGasjqx2rF6seqy2rPas7qzerOatJq2qrdak9qUGpQqlBqTypN6kpqTipPakzqUupXKleqXCpiKmMqYqpoamgqb2p56kOqi+qTqpkqniqjqqbqrOqxKrUqvuqAasaqymrMqspqz2rNatEq0CrVqthq2KrZqtTq12rias4qQGpB6n9qPao+6j1qO2o8qj5qPSoB6kTqQ2pEakkqTWpL6k8qU+pdamaqbyp5akJqiGqNapkqn+qjaqoqseq8KrzqhOrKatVq1CrWqtlq2SrVatYq1urYatoq0CrbauYqw+p06jZqMyoxqi+qKWor6iaqJaop6iyqL6ouqi7qLmoy6jbqOCo4qjuqBKpK6lSqWaphqm6qRKqU6pyqpCqsKrJquCqHKtKq2Wrb6tvq3CrYqtaq2Oraatyq3yrcKuLq6yrp6hHqEWoMagnqDOoIqgpqCWoHaggqBqoLKgeqB+oFqgOqBKoIagSqAKoJ6hQqHmonqjaqCCpYqmqqdKpAao8qmiqsar2qh2rPathq3Kraatjq1+rYqtYqzmrLKsfqyerUasaqLWnsaezp66nq6eKp6enoqedp5Onjaeap4WncadEp0WnNKcppxWnDKckpzanWaePp9SnHKhMqKGo/KhdqZep36lCqq+q66oXqzCrPqs+q0OrO6s1qzarCKv0qvqq+qo2q3ynI6cppy2nI6cfp/6mGacfpyunDKf0puemz6aapmemYqZRpjWmFKYfpjSmR6ZYpoKmy6Yzp2unyacfqJio4qg1qaKpEqppqrCq7qrxqg2rEKsCq+mq9aq8qp+qnqqwqveqzKZ8pnymd6ZhpnCmaqaIppCmkKZZpj6mIab2pbqlnaWGpVqlP6U1pSylL6UypUqld6XQpRKmTaafpv+mpqf+p1+o7KhLqa6pCapaqneqlaqgqpiqfKp3qkqqK6oDqgyqUaprphGm+6Xlpdql56XdpfOlBqbxpcKlnaVdpSGl6KTJpLWkfaRepCSk96Pko9Cj0qPjox2kZqTypG6l8KW8pjWnhKcaqI2oA6leqbCp86kNqh6qFKr8qcGpkql7qVmpa6ntqZylKqX8pBOlKaVDpUOlM6U+pTqlDKXDpH+kUKQPpNajwqNvoxejcKLSoUyh9aDroPugXqHqoY+iU6M3pAyl7qWQph2noKcqqIeo2KgWqVOphKmWqXypNKn+qNeorKjFqGepoaQgpAqkKqQspF6kf6SLpKekv6R4pPqjrKONoy+j7aKKosuh76Dvnz6f2p5snlKeY57Bnkif8p+zoLKhz6IBpE6lXabwpnqnu6cGqF+ow6jiqPWoyai/qHuoVKgmqB2osaiEoyKjH6MsoyajS6Ngo5ajuqPLo3GjGaOzooaiHKKVoYmgPZ8vnhmdeZwPnLubqpvLmw2cnpxfnSaeO5+BoLuhH6O4pMGlgabapgunYqfwpxSoK6gDqAqot6eVp2KnPqfEp6GiMqIwojKiJKJKolmij6LUouOie6IzouGhg6HIoKCfFJ5qnD6bNJqUmTuZ1ZjXmAqZVZnOmaKakJudnNqdNZ/foKuiM6RgpfulQKabpv2mC6cepwGnBKfDpoymX6ZRpt6mLaGJoHagjqCdoPqgD6FBoXWhh6EyoQah06BJoDWfdp2Nm9GZdpiEl8OWVJb1lQqWZ5avlhGX35ftmCqaUpvWnLGeiqBsoj6kO6WEpcWlJKYtpiqmCabXpaOleqVkpV6l/aUeoGCfRZ9fn4Cf3p/8nySgG6D8n8Ofmp9an3ae+ZwamxOZD5eNlYWU3ZNAk/6SHpODk/6TbpQglSCWepfQmHOaZJxlnlegUqL5o4ekuqQNpRWlE6XbpJakYaRJpPmj8qPTpNeeDp70nQCeF55LnpCex56/npKeXp4mntGdqpx2mjuY7pUllMKSd5EAkXOQOpBTkI2Q8JBgkUOSfZP6lF2WKZgqmi6cM55PoHSid6Ogo7ejsqO2o6OjjKNDoyOj0qLBonmjQZ2PnHGcg5yenPKcG51KnTydFZ38nOWcXpy3mheYl5UOk0OR2Y91jsyNaY0sjTyNeY0Pjp6Oj4/vkIiS/pPBlcWX7ZkKnGeen6DuoTGiQKJFojiiOKIIosOhmaFhoVCh4aGamw+bzprcmvKaVpuTm8WbsJupm2ibPpufmmuYp5USk3uQeY6+jH6LzIp/imiKjorFinmLIowYjYOON5ADkr+T2JUAmBKagJzhnm6g4aAOoQyh2KCxoIugO6AaoNifw59xoMOaOZr1mQSaF5prmnuag5pfmkWa6pmkmdCYVJZyk46Q8I0bjGqKRolniOCHmofXhwKIjYhqiYWKDIzLje2PwJHUk+yV/Jdbmsmcxp6Jn5CfiZ9+n12fI5/DnoaeSJ4vnvCeRZqQmWeZgZmPmdCZu5mNmVKZKpnLmG2YWZeolJyRgI7Viw2KY4gdhwWGioU5hUOFioU4hiCHIojOiaeL4Y3nj/uR5JP5lR2YkJrsnAeeAZ4Pnv2dxp17nQydyJyfnK2cmp2umdOYlJipmKSYx5jCmMSYnJhcmO6XfpcZlimTpI90jA+K6ocghseEzINcgyeDOYN4g0mEQ4VBhumHn4nJi82NxY+nkdaTJ5aWmASbTZxanF+ccZxFnP2bj5tKmyqbTpspnHGZf5hcmHSYeJhlmFSYTZgNmNqXUZe9lvuUoJHajdeKk4hVhnOEwYLNgY+BToE9gW6BU4KOg6iEUIbth/GJ34vUjaCPxpErlIGWDZmgmrqa1Jrzmteanpo8mtmZeZmHmXKa85hDmPyXEZgSmDGYH5jhl5WXg5cdl2GWIJRUkKOMsIkth8eEyIIBgRCA0X+Pf2t/qX+CgNKB+YKMhDaGQ4gXiv6L1o3+j1qSoJQnl9GYFZkWmSKZBpnYmH2YKJgJmDWYApnnmdSYzpiWmFyYTpgHmLmXdJdPl+uWJJaYk7SPV4wZiQ+Gr4NwgaB/pH4mftt9pX0MfrN+7X9EgbSCeoR5hjyIG4oPjDWOrJBBk7qVHZdSl1KXcpdkl06XFJeTlmeWmpZYl9SZ15jTmJyYu5jwl5yXc5cmlwmXopbRlfGSvI43iwmIKYXBgmSApX6Sfdp8Z3xSfKV8Qn1Tfpd/BIHbgvaEzYa1iJOKrowaj5iRCZRTlYiVmJXjleWVrZVolReV4pTRlHiVupXPlK2Uh5RnlJ6Uo5TSlA6VbpWilUyVUZIpjn6K64ZAhPOBmn/bfap8v3tqe2B7aHsPfDF9SH7Pf3WBkoOOhW6HT4l+i72NHZCCksCT7JMTlDiUO5Txk7STc5MskxuTw5N6kuWRppElkQuRPpFTkc6RSZK8kh2T8pLUkAmNa4nRhT6DKIHmfhp93Xv8eod6eXqRek57NnwqfbV+RoBOgkCEFobthw2KNYySjvWQAZImklqSUJI8kgaSypGPkVORSZHvkYmQqY/5jrKOCI4qjjaO1I6Kj/WPL5ATkMmOvot6iB2FZIIbgNN9O3wze056sHmXecR5gno7ezt8w31JfxiBB4PuhNqG9oj9ikqNbo9UkH6Qw5C/kG+QI5DEj5qPmY+fj0SQR46tjd6MRoxYi42LtosdjNKMRY17jV2NpIx5immHVYTVgcZ/pH0OfOR6A3pieR15OnnVeVh6W3u6fGB+RYA6gvGDv4XMh+uJIIzmjbKOoY6pjtiOs452jhWO+43bjdONco6XjJiL2IrsiTiJUoleiYiJLYrBiuiK3opoiu2Id4bFgyaBL39gfdZ7qHrMeSR5s3jXeCl5snnKeuN7gX1ef1CB4YKvhI+GtYjdil2M2YzmjO+M/YzQjKSMP4whjCOML4zFjIKLfYrBiQiIjocmhwSHEIesh1iIo4jliI6Ij4e2hVmD8YD/fk995Xuues15H3mpeLN4ynh8eVN6VXsFfbl+i4D1gbCDqoXVh7mJ14onizKLWotSiwqL6Yqein+KZIp2ivSKxIqQidGI54ZphoiFAYXkhH6FWIbMhgqH54ZYhiCFMIMRgQN/Rn0LfNZ69Hk9ec54oHjaeIt5InoIe598OH7tf4KBMIP8hMaGe4gjiVSJW4liiWiJMon7iLiImYidiLOIRoluinCJQYikhlKFVoRvgzCDzYOrhEmFwoXUhXqFpIQBg/iAJX+yfY58Ont3et15PXnPePp4tXlqekR7b3wBfsh/YoHTglCEyYUXh3OHbod9h3SHioduh1iHKYcFh/SGGIfTh9SKmYkaiF6G8YTKg62CO4KwgqSDtIRWhXmFRoWihDmDcIHFf1J+TH0lfGJ7nXo9egZ6fnpee1p8rH0NfweAGoEngiCDKYT4hJSFu4Wyhe2F44X1hdiFl4VphUGFHoUghRmGNpGnjjSLv4izhnyFFIRYg56De4RyhQOGDYa3hQyFq4M9goyAJ39tfvF9r33QfVN+DX8qgKKBVoMchY+GRodJh8eGAoYWhVeEK4QNhO6DFoQShAGEzoOSg3eDYYNbg2CDCYTjozqc3ZdvkumPzI2Vi0iK+oksikmKAYpRiSGIyYYMhYCD7IHwgIiARYA3gMKACYJfg/2E8oYpiVWL6IxYjYmM0Yq0iHWGnoR4g7OCVoI7giiCBYLUgbCBv4GpgbSBz4FngkStUqkypd6gnp11mK6UxpJwkZiQzo+ujhiNN4tUiXmHxIVbhFGD64IVg3WDN4RvhfKGx4j3immNwY9ZkYyRM5C/jd6KGYjNhRiEe4JcgZuAQoD3f9l/z3/Jf9Z/yH+vfyiA360ZqwqoyaRQoj2eBJvymDqXBJbRlDeTBJGejkOMDopHiCiHMoauhbiFP4YQhzyIv4mWi8WNLZBtktSTwZMOkjeP9ovciDyGQYQ5gq+AQn92fhl+AH7ufdJ9x32RfYJ9+H0RrEmqjKhIph6jJKEWnzudzpvYmqSZ5pdIlSaSbI/ojKCKLoloiBKIF4iniGKJaYrWi5KNm4/JkbSTtZQ/lEKSPI/Zi56IzIWKgz2BiH8Ffsh8QHwCfOV703vSe7x71HtPfNyr4ansp4imlaVgpCmj56HPoO2fuJ6InBiZh5WTko6PUI3gixiL0YrcitCKRIsDjFqN6o68kJGS/JNslHmTM5EVjriKhIejhESCFIAxftR8rHvgent6P3oYegZ6+XkJelx6rbKvsBCuhquOqbOnxKYPpmClYqTAouufEpxPmImVi5JTkNWO9Y1ejbqMb4zOjHSNfI7Lj1GRtZKEk02T1pFLjyaM54jdhT2DK4E3f1x9BXzTeul5JnmueHt4Y3hfeGx4yHj/qdWpmKoWrB6sTap3qe2oW6icp8OloKLmngGbBZgelc+SJJErkHWPu44DjvCNVo4fjymQS5EmklSSgZGbj+CMuommhuWDfoF2f5l9InzLeo95e3imdyh33XbKdr921XYMd5ihjaF0oXyikKhrqpOqZarrqY2pWqdCpMmgGZ3hmf+W4ZRJkxOS7JAnkMOOPo5PjtCOio88kJWQQZAHj+yMJor0hvmDj4Fdf0J9qXteev547Xfwdk12uHVldT91LXVDdXl1AZzqm9eb7JyWr5uuNK0QrPepkKfWpYijM6HHnmGcXZnLlnKUS5LskCGQVo5fjQGNLY2FjcGNtY0kjd2L4olgh4SEw4GLf5h9zXsderZ4l3c4dkJ1vHQ3dOJznnOac6Fz23N+tlW1ArTKsteyWLEVsOmuXqqOnAKblZtNni+ekp0fmgCY7JVykxWR4o7SjGqLeIpuijqK4ImPiRaJF4iRhpeERYK6f3F9qXv+eXV4GHcVdtN0OHSmcxhzvXKNcoByjXK+cpa7SrpouGW2PLW/s0ayULDwqeSUYJHBkxGd1p1/myKVlpOvk0OTdZEej9+MKIttid6HZ4b8hIOEjYT5gxmD1YEhgBZ+vHvWeS14qnZRdWV0enPhcjFy23F2cU9xRHFQcYlx3r+wvt28hrqbuKi1Q7N/sPmo2Y/iijOLuI0ojsCOtY3yjdKOCJDhj72NZIz5iomJiod/hUGDi4FkgNV/uH9Pfzp+unyVeth4TXeudTl0XHN6crlxJXHccFpwGHDyb/JvHHB+wbTA1b7qu5a4TLWesrKvVqhckOyGRYawhlGH7YdgiCOJBYqBjGmMNIrxiQqJUoi8hv+E/YIIgWp/9X3LfP97iXvDenN5H3jzdpF1+HPHcrFx1HBLcOZvhW9TbzBvLG9gb/O+9b1RvMC53bb7s1ax966gq1OghIzOh1+Heoech4SHqYeriYSQPI8RhzaFn4SEhEOE+YOBgvKAZH/wfW98F3sOegN5JXhdd292kHVedBZz0nG8cANwn28sb/Jutm6sbgRvWrxnu7i5dLcCtWKyy69prQmr2qdEob+ezJzkmuyY9pYelZSTYJMZjyKD/oDzgCGBlIHXgU6BfoARfwp+xnxdeyx6DHkGeGB3QXY6dV10jXOtcrpxAnFtcOhvnW9jb21v0297t8K2kbWds1mxTq8Trceqk6iCph6k3KGin4GdFJsBmdWWppQhkmaL3H+lfaJ91H1afr9+U3/xfrh9Yn33fNt7unqTeZd4yne9dsN1BnVRdIlz0nIrcqVxRnH9cONw83AicfGwVrBlryWuq6zSqvqoDKcvpTejVKFCn0edU5sZmTKXJZWHko+Lsn+8emJ6nnq0et56/no/exN7BXuQe2p82HvjeiJ6XXmReLB36XZNdpF14nREdKVzQ3Pocplya3JhcptyfaqyqROpMagmp+OlbKTHogyhm5/HnRCcc5q0mJyWtpTdknuOUIHZeNV3N3hdeoJ6XXpcepB6i3r1eat5p3lweSN5YnmEeed4Rniwd0p373Zwdgx2hnUiddd0g3RLdC50vnTeoyueOp2jnOKbCZv7mbqYG5gkm0Sa2phll8WVTpSrki+RPo94iFl8k3l6e5+DtYTcg9mC2oHTfyZ6WndJd2x3iHdkdzZ3n3aZdoB2+3aEd1p38XbHdpB2OXbGdax1qnVjdqqY5n+Jeix6+3mXeV55cHl4fS6Oo5EjkT6Q/Y7ljaWMcYtgiuSIToUkhJKD84SHhGaFoIKNgWqA8HzCdhh1+nQNdfN0tHShdOt0S3X8dTd223WYdex1U3YNdkZ1+3RDdSh4IJPbd4FyTHJLcjxyQ3I0cn9yw3Z4d353UHfTdu921XaldnF2Tnb9ddt1s3X1dS54un6rd2d1FXW1dEZzHXMocz5zMXM8c7VzVHQ1dA50G3QddF10hHTDdCl0rHNgc3Z0TXrNjgZ2N3EdcSFxInEmcSlxIXFycYlxpnGYcUpxinGkcatxrXGycbdxvHHBcclxLnIldChy3nHjcf9xA3JacoRyuXKAcnZyoXLecsByxHIWcy1zK3PJcsJyh3Itch5y4nNjfAmLB3WJcK9wxnDIcMlwy3DOcNJw6nA9cVFxO3EncQFx+3D/cANxCHENcRJxF3EdcUlxJnEscURxmXG0cc5x13Hpcdtx3nH3cTdy9nHmcfxxAHLtcYhxdXFwcV1xe3Hbc/N+woeId/FzHHQzdDV0NXQ2dDd0OHQ8dFF0VnRVdE90RnRGdEl0S3RNdE90UnRUdFZ0WXRbdF50Y3R5dH50gnSEdId0iHSKdI90onSQdI90knSUdJJ0fnR8dH10fXSldC538IGSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiJKIkoiSiA==';
+      const HEAD_NLAT = 64;
+      const HEAD_NLON = 48;
+      const HEAD_ORIGIN_Y = 0.0;
+      const HEAD_ORIGIN_Z = 0.05;
+      const HEAD_MAX_R = 1.5;
+
+      const DEFAULT_EAR_CONFIG = {
+        ecx: 0.646,
+        ecy: -0.432,
+        ecz: -0.105,
+        scaleY: 0.174,
+        scaleZ: 0.156,
+        splay: 0.44,
+        tilt: 0.22,
+      };
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const gauss = (d, s) => {
+        const r = d / s;
+        return Math.exp(-0.5 * r * r);
+      };
+
+      function decodeHeadRadii() {
+        const bin = atob(HEAD_RADII_B64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const view = new DataView(bytes.buffer);
+        const stride = HEAD_NLON + 1;
+        const count = (HEAD_NLAT + 1) * stride;
+        const out = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          out[i] = (view.getUint16(i * 2, true) / 65535) * HEAD_MAX_R;
+        }
+        // Recess residual visual-hull ear bump on skull wall so photorealistic ear sits 100% proud
+        for (let i = 36; i <= 50; i++) {
+          const wi = Math.exp(-0.5 * Math.pow((i - 42.5) / 3.4, 2));
+          for (let j = 19; j <= 35; j++) {
+            const wj = Math.exp(-0.5 * Math.pow((j - 26.8) / 3.8, 2));
+            out[i * stride + j] -= 0.085 * wi * wj;
+          }
+        }
+        // Gentle Laplacian smoothing on lower cheek/submental zone (preserving front midline profile & crown)
+        const tmp = new Float32Array(out);
+        for (let pass = 0; pass < 4; pass++) {
+          tmp.set(out);
+          for (let i = 36; i <= 61; i++) {
+            const latMask = smoothstep(35, 42, i) * smoothstep(64, 59, i);
+            for (let j = 4; j <= HEAD_NLON - 1; j++) {
+              const lonMask = smoothstep(3, 10, j);
+              const w = 0.52 * latMask * lonMask;
+              if (w <= 0.001) continue;
+              const c = i * stride + j;
+              const avg = 0.25 * (tmp[c - 1] + tmp[c + 1] + tmp[c - stride] + tmp[c + stride]);
+              out[c] = tmp[c] + (avg - tmp[c]) * w;
+            }
+          }
+        }
+        return out;
+      }
+
+      const HEAD_RADII = decodeHeadRadii();
+
+      function deformHeadPoint(bx, by, bz, r) {
+        let x = bx;
+        let y = by;
+        let z = bz;
+
+        if (r.craniumWidth !== 0) {
+          const wCranium = 0.28 + 0.72 * smoothstep(-0.72, 0.32, by);
+          x *= 1 + r.craniumWidth * wCranium;
+          const zCranium = smoothstep(-0.35, 0.55, by) * smoothstep(0.35, -0.45, bz);
+          z += (bz - HEAD_ORIGIN_Z) * r.craniumWidth * 0.22 * zCranium;
+        }
+
+        if (r.craniumHeight !== 0) {
+          const aboveBrow = Math.max(0, by - 0.12);
+          y += aboveBrow * r.craniumHeight * 1.15;
+        }
+
+        if (r.faceLength !== 0) {
+          const belowBrow = Math.max(0, 0.16 - by);
+          const frontBias = 0.72 + 0.28 * smoothstep(-0.45, 0.45, bz);
+          y -= belowBrow * r.faceLength * 0.92 * frontBias;
+        }
+
+        if (r.jawTaper !== 0) {
+          const jawBand = smoothstep(0.02, -0.36, by) * (0.45 + 0.55 * smoothstep(-0.96, -0.58, by));
+          const frontFactor = 0.55 + 0.45 * smoothstep(-0.55, 0.25, bz);
+          x *= clamp(1 - r.jawTaper * 0.62 * jawBand * frontFactor, 0.62, 1.38);
+        }
+
+        if (r.chinLength !== 0) {
+          const chinWeight = smoothstep(-0.48, -0.92, by) * smoothstep(0.05, 0.52, bz);
+          y -= r.chinLength * 0.34 * chinWeight;
+          z += r.chinLength * 0.14 * chinWeight;
+        }
+
+        if (r.noseProjection !== 0) {
+          const nx = bx / 0.14;
+          const ny = (by + 0.42) / 0.19;
+          const tipGauss = Math.exp(-0.5 * (nx * nx + ny * ny));
+          const bridgeX = bx / 0.11;
+          const bridgeY = (by + 0.18) / 0.24;
+          const bridgeGauss = Math.exp(-0.5 * (bridgeX * bridgeX + bridgeY * bridgeY));
+          const frontMask = smoothstep(0.62, 0.80, bz);
+          z += r.noseProjection * 0.24 * (tipGauss + 0.38 * bridgeGauss) * frontMask;
+          y += r.noseProjection * 0.025 * tipGauss * frontMask;
+        }
+
+        return [x, y, z];
+      }
+
+      function computeSmoothNormals(positions, indices, seamPairs) {
+        const nVerts = positions.length / 3;
+        const normals = new Float32Array(positions.length);
+        for (let t = 0; t < indices.length; t += 3) {
+          const a = indices[t] * 3;
+          const b = indices[t + 1] * 3;
+          const c = indices[t + 2] * 3;
+          const abx = positions[b] - positions[a];
+          const aby = positions[b + 1] - positions[a + 1];
+          const abz = positions[b + 2] - positions[a + 2];
+          const acx = positions[c] - positions[a];
+          const acy = positions[c + 1] - positions[a + 1];
+          const acz = positions[c + 2] - positions[a + 2];
+          const nx = aby * acz - abz * acy;
+          const ny = abz * acx - abx * acz;
+          const nz = abx * acy - aby * acx;
+          normals[a] += nx; normals[a + 1] += ny; normals[a + 2] += nz;
+          normals[b] += nx; normals[b + 1] += ny; normals[b + 2] += nz;
+          normals[c] += nx; normals[c + 1] += ny; normals[c + 2] += nz;
+        }
+        if (seamPairs) {
+          for (let k = 0; k < seamPairs.length; k++) {
+            const i0 = seamPairs[k][0] * 3;
+            const i1 = seamPairs[k][1] * 3;
+            const sx = normals[i0] + normals[i1];
+            const sy = normals[i0 + 1] + normals[i1 + 1];
+            const sz = normals[i0 + 2] + normals[i1 + 2];
+            normals[i0] = normals[i1] = sx;
+            normals[i0 + 1] = normals[i1 + 1] = sy;
+            normals[i0 + 2] = normals[i1 + 2] = sz;
+          }
+        }
+        for (let i = 0; i < nVerts; i++) {
+          const idx = i * 3;
+          const len = Math.hypot(normals[idx], normals[idx + 1], normals[idx + 2]) || 1;
+          normals[idx] /= len;
+          normals[idx + 1] /= len;
+          normals[idx + 2] /= len;
+        }
+        return normals;
+      }
+
+      // =========================================================================
+      // 2. Geometry Builders: Symmetric Head, Photorealistic Ears, Sculpted Neck
+      // =========================================================================
+      function buildHeadBufferGeometry(ratios) {
+        const cols = HEAD_NLON * 2;
+        const rows = HEAD_NLAT;
+        const nVerts = (rows + 1) * (cols + 1);
+        const basePositions = new Float32Array(nVerts * 3);
+        const positions = new Float32Array(nVerts * 3);
+        const ao = new Float32Array(nVerts);
+        ao.fill(1.0);
+
+        let ptr = 0;
+        for (let i = 0; i <= rows; i++) {
+          const phi = (i / rows) * Math.PI;
+          const sp = Math.sin(phi);
+          const cp = Math.cos(phi);
+          for (let j = 0; j <= cols; j++) {
+            const lam = -Math.PI + (j / cols) * 2 * Math.PI;
+            const symJ = Math.min(HEAD_NLON, Math.round((Math.abs(lam) / Math.PI) * HEAD_NLON));
+            const r = HEAD_RADII[i * (HEAD_NLON + 1) + symJ];
+            const bx = r * sp * Math.sin(lam);
+            const by = HEAD_ORIGIN_Y + r * cp;
+            const bz = HEAD_ORIGIN_Z + r * sp * Math.cos(lam);
+            basePositions[ptr] = bx;
+            basePositions[ptr + 1] = by;
+            basePositions[ptr + 2] = bz;
+            const [dx, dy, dz] = deformHeadPoint(bx, by, bz, ratios);
+            positions[ptr] = dx;
+            positions[ptr + 1] = dy;
+            positions[ptr + 2] = dz;
+            ptr += 3;
+          }
+        }
+
+        const indices = new Uint32Array(rows * cols * 6);
+        let idx = 0;
+        const stride = cols + 1;
+        for (let i = 0; i < rows; i++) {
+          for (let j = 0; j < cols; j++) {
+            const a = i * stride + j;
+            const b = (i + 1) * stride + j;
+            const c = (i + 1) * stride + (j + 1);
+            const d = i * stride + (j + 1);
+            indices[idx++] = a; indices[idx++] = b; indices[idx++] = d;
+            indices[idx++] = b; indices[idx++] = c; indices[idx++] = d;
+          }
+        }
+
+        const seamPairs = [];
+        for (let i = 0; i <= rows; i++) seamPairs.push([i * stride, i * stride + cols]);
+        const normals = computeSmoothNormals(positions, indices, seamPairs);
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('aBasePos', new THREE.BufferAttribute(basePositions, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geo.setAttribute('aAo', new THREE.BufferAttribute(ao, 1));
+        geo.setIndex(new THREE.BufferAttribute(indices, 1));
+        geo.userData.seamPairs = seamPairs;
+        return geo;
+      }
+
+      function updateHeadGeometryInPlace(geo, ratios) {
+        const posAttr = geo.getAttribute('position');
+        const baseAttr = geo.getAttribute('aBasePos');
+        const positions = posAttr.array;
+        const basePositions = baseAttr.array;
+        for (let i = 0; i < positions.length; i += 3) {
+          const [dx, dy, dz] = deformHeadPoint(
+            basePositions[i],
+            basePositions[i + 1],
+            basePositions[i + 2],
+            ratios,
+          );
+          positions[i] = dx;
+          positions[i + 1] = dy;
+          positions[i + 2] = dz;
+        }
+        const normals = computeSmoothNormals(positions, geo.index.array, geo.userData.seamPairs);
+        geo.getAttribute('normal').array.set(normals);
+        posAttr.needsUpdate = true;
+        geo.getAttribute('normal').needsUpdate = true;
+        geo.computeBoundingSphere();
+      }
+
+      // --- Photorealistic Anatomical Ear ---
+      function distToSegment(px, py, ax, ay, bx, by) {
+        const vx = bx - ax;
+        const vy = by - ay;
+        const lenSq = vx * vx + vy * vy || 1e-8;
+        const t = clamp(((px - ax) * vx + (py - ay) * vy) / lenSq, 0, 1);
+        return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
+      }
+
+      function distToPolyline(u, v, pts) {
+        let minD = 1e9;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const d = distToSegment(u, v, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+          if (d < minD) minD = d;
+        }
+        return minD;
+      }
+
+      function earOutlinePoint(theta) {
+        const ct = Math.cos(theta);
+        const st = Math.sin(theta);
+        let u = 0.16 + 0.72 * ct;
+        let v = 0.04 + 0.96 * st;
+        const supFull = Math.exp(-Math.pow((theta - 0.75) / 0.85, 2));
+        u += 0.10 * supFull;
+        v += 0.04 * supFull;
+        u += 0.03 * Math.exp(-Math.pow((theta - 0.58) / 0.25, 2));
+        const lobule = smoothstep(-0.1, -0.85, st);
+        u -= 0.16 * lobule * Math.max(0, ct);
+        u += 0.06 * lobule * Math.max(0, -ct);
+        if (ct < 0) u = 0.16 + 0.58 * ct;
+        return [u, v];
+      }
+
+      const HELIX_PATH = [
+        [-0.08, 0.04], [-0.26, 0.24], [-0.24, 0.58], [-0.02, 0.84],
+        [0.34, 0.88], [0.64, 0.72], [0.78, 0.40], [0.78, 0.02],
+        [0.68, -0.34], [0.52, -0.58],
+      ];
+      const ANTIHELIX_MAIN = [[0.24, -0.38], [0.42, -0.14], [0.44, 0.14], [0.32, 0.34]];
+      const ANTIHELIX_SUP = [[0.32, 0.34], [0.36, 0.56], [0.26, 0.72]];
+      const ANTIHELIX_INF = [[0.32, 0.34], [0.10, 0.44], [-0.12, 0.44]];
+      const SCAPHA_PATH = [[0.26, 0.78], [0.54, 0.62], [0.62, 0.30], [0.62, -0.04], [0.52, -0.34]];
+
+      function evalEarRelief(u, v, rNorm) {
+        const rimFade = Math.sqrt(Math.max(0, 1 - rNorm * rNorm * 0.96));
+        let frontW = 0.08 * rimFade;
+
+        const dHelix = distToPolyline(u, v, HELIX_PATH);
+        frontW += 0.29 * gauss(dHelix, 0.125) * (0.65 + 0.35 * smoothstep(-0.62, -0.15, v));
+
+        const dScapha = distToPolyline(u, v, SCAPHA_PATH);
+        frontW -= 0.13 * gauss(dScapha, 0.10);
+
+        frontW +=
+          0.23 * gauss(distToPolyline(u, v, ANTIHELIX_MAIN), 0.135) +
+          0.15 * gauss(distToPolyline(u, v, ANTIHELIX_SUP), 0.125) +
+          0.17 * gauss(distToPolyline(u, v, ANTIHELIX_INF), 0.105);
+
+        const dTri = Math.hypot((u - 0.10) / 0.19, (v - 0.59) / 0.13);
+        frontW -= 0.17 * Math.exp(-0.5 * dTri * dTri);
+
+        const dCymba = Math.hypot((u - 0.06) / 0.22, (v - 0.24) / 0.14);
+        const dCavum = Math.hypot((u - 0.04) / 0.24, (v + 0.15) / 0.22);
+        const dMeatus = Math.hypot((u + 0.11) / 0.14, (v + 0.18) / 0.14);
+        frontW -=
+          0.22 * Math.exp(-0.5 * dCymba * dCymba) +
+          0.34 * Math.exp(-0.5 * dCavum * dCavum) +
+          0.22 * Math.exp(-0.5 * dMeatus * dMeatus);
+
+        const dTragus = Math.hypot((u + 0.29) / 0.12, (v + 0.19) / 0.16);
+        frontW += 0.29 * Math.exp(-0.5 * dTragus * dTragus);
+
+        const dAntitragus = Math.hypot((u - 0.16) / 0.13, (v + 0.45) / 0.12);
+        const dNotch = Math.hypot((u + 0.08) / 0.11, (v + 0.43) / 0.11);
+        frontW += 0.21 * Math.exp(-0.5 * dAntitragus * dAntitragus) - 0.19 * Math.exp(-0.5 * dNotch * dNotch);
+
+        const dLobule = Math.hypot((u - 0.16) / 0.34, (v + 0.74) / 0.24);
+        frontW += 0.18 * Math.exp(-0.5 * dLobule * dLobule);
+
+        const edgeBlend = smoothstep(1.0, 0.86, rNorm);
+        frontW *= 0.35 + 0.65 * edgeBlend;
+
+        const dBackConcha = Math.hypot((u - 0.08) / 0.44, (v + 0.02) / 0.56);
+        const backW = -(0.16 * rimFade + 0.19 * Math.exp(-0.5 * dBackConcha * dBackConcha)) * (0.35 + 0.65 * edgeBlend);
+
+        const cavity =
+          0.58 * Math.exp(-0.5 * dMeatus * dMeatus) +
+          0.42 * Math.exp(-0.5 * dCavum * dCavum) +
+          0.26 * Math.exp(-0.5 * dCymba * dCymba) +
+          0.26 * Math.exp(-0.5 * dTri * dTri) +
+          0.20 * gauss(dScapha, 0.10) +
+          0.24 * Math.exp(-0.5 * dNotch * dNotch);
+        const ao = clamp(1.0 - cavity * 0.62, 0.44, 1.0);
+        return { frontW, backW, ao };
+      }
+
+      function buildEarBufferGeometry(side, ratios) {
+        const N_ANG = 56;
+        const N_RAD = 18;
+        const cfg = DEFAULT_EAR_CONFIG;
+        const [dAnchorX, dAnchorY, dAnchorZ] = deformHeadPoint(side * cfg.ecx, cfg.ecy, cfg.ecz, ratios);
+        const anchorX = dAnchorX + side * (ratios.earX || 0);
+        const anchorY = dAnchorY + (ratios.earY || 0);
+        const anchorZ = dAnchorZ + (ratios.earZ || 0);
+        const earScale = clamp(ratios.earScale, 0.65, 1.45);
+        const sY = cfg.scaleY * earScale;
+        const sZ = cfg.scaleZ * earScale;
+        const sW = 0.095 * earScale;
+        const cTilt = Math.cos(cfg.tilt);
+        const sTilt = Math.sin(cfg.tilt);
+        const cSplay = Math.cos(cfg.splay);
+        const sSplay = Math.sin(cfg.splay);
+
+        const totalRings = N_RAD * 2 + 1;
+        const stride = N_ANG + 1;
+        const nVerts = totalRings * stride;
+        const positions = new Float32Array(nVerts * 3);
+        const basePositions = new Float32Array(nVerts * 3);
+        const ao = new Float32Array(nVerts);
+
+        let pIdx = 0;
+        let aoIdx = 0;
+        for (let rIdx = 0; rIdx < totalRings; rIdx++) {
+          const isFront = rIdx <= N_RAD;
+          const frac = isFront ? rIdx / N_RAD : (totalRings - 1 - rIdx) / N_RAD;
+          const rNorm = Math.sin(frac * Math.PI * 0.5);
+          for (let aIdx = 0; aIdx <= N_ANG; aIdx++) {
+            const theta = (aIdx / N_ANG) * Math.PI * 2;
+            const [ou, ov] = earOutlinePoint(theta);
+            const u = 0.14 + (ou - 0.14) * rNorm;
+            const v = ov * rNorm;
+            const rel = evalEarRelief(u, v, rNorm);
+            const w = rIdx === N_RAD ? 0.5 * (rel.frontW + rel.backW) : isFront ? rel.frontW : rel.backW;
+
+            const lu = u * sZ;
+            const lv = v * sY;
+            const lw = w * sW - smoothstep(-0.18, -0.48, u) * 0.016 * earScale;
+            const tu = lu * cTilt + lv * sTilt;
+            const tv = -lu * sTilt + lv * cTilt;
+            const pivotU = -0.34 * sZ;
+            const du = tu - pivotU;
+            const splayedU = pivotU + du * cSplay - lw * sSplay;
+            const splayedW = du * sSplay + lw * cSplay;
+
+            const hx = anchorX + side * splayedW;
+            const hy = anchorY + tv;
+            const hz = anchorZ - splayedU;
+            positions[pIdx] = basePositions[pIdx] = hx;
+            positions[pIdx + 1] = basePositions[pIdx + 1] = hy;
+            positions[pIdx + 2] = basePositions[pIdx + 2] = hz;
+            pIdx += 3;
+            const backAo = clamp(0.76 + 0.24 * smoothstep(-0.35, 0.55, u), 0.72, 1.0);
+            ao[aoIdx++] = isFront ? rel.ao : backAo;
+          }
+        }
+
+        const indices = new Uint32Array((totalRings - 1) * N_ANG * 6);
+        let idx = 0;
+        for (let rIdx = 0; rIdx < totalRings - 1; rIdx++) {
+          for (let aIdx = 0; aIdx < N_ANG; aIdx++) {
+            const a = rIdx * stride + aIdx;
+            const b = (rIdx + 1) * stride + aIdx;
+            const c = (rIdx + 1) * stride + (aIdx + 1);
+            const d = rIdx * stride + (aIdx + 1);
+            if (side === 1) {
+              indices[idx++] = a; indices[idx++] = b; indices[idx++] = d;
+              indices[idx++] = b; indices[idx++] = c; indices[idx++] = d;
+            } else {
+              indices[idx++] = a; indices[idx++] = d; indices[idx++] = b;
+              indices[idx++] = b; indices[idx++] = d; indices[idx++] = c;
+            }
+          }
+        }
+
+        const seamPairs = [];
+        for (let rIdx = 0; rIdx < totalRings; rIdx++) seamPairs.push([rIdx * stride, rIdx * stride + N_ANG]);
+        const normals = computeSmoothNormals(positions, indices, seamPairs);
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('aBasePos', new THREE.BufferAttribute(basePositions, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geo.setAttribute('aAo', new THREE.BufferAttribute(ao, 1));
+        geo.setIndex(new THREE.BufferAttribute(indices, 1));
+        return geo;
+      }
+
+      // --- Realistic Sculpted Neck with Muscles & Shoulders ---
+      function buildNeckBufferGeometry(ratios) {
+        const N_SEG = 72;
+        const N_RINGS = 44;
+        const [, baseNeckY, baseNeckZ] = deformHeadPoint(0, -0.62, -0.09, ratios);
+        const [deformedJawX] = deformHeadPoint(0.28, -0.78, -0.08, ratios);
+        const widthTrack = clamp(deformedJawX / 0.28, 0.82, 1.18);
+
+        const yTop = baseNeckY + 0.08;
+        const yBotBase = yTop - 1.38;
+        const stride = N_SEG + 1;
+        const bodyVerts = (N_RINGS + 1) * stride;
+        const topCenterIdx = bodyVerts;
+        const botCenterIdx = bodyVerts + 1;
+        const nVerts = bodyVerts + 2;
+
+        const positions = new Float32Array(nVerts * 3);
+        const basePositions = new Float32Array(nVerts * 3);
+        const ao = new Float32Array(nVerts);
+
+        let pIdx = 0;
+        let aoIdx = 0;
+        for (let r = 0; r <= N_RINGS; r++) {
+          const t = r / N_RINGS;
+          const topTaper = 0.72 + 0.28 * smoothstep(0.0, 0.18, t);
+          const trapFlare = smoothstep(0.32, 0.72, t);
+          const shoulderSpread = smoothstep(0.50, 0.82, t);
+          const bustTaper = smoothstep(0.86, 1.0, t);
+
+          const neckRx = (0.242 + 0.032 * smoothstep(0.0, 0.45, t)) * widthTrack * topTaper;
+          const rx = neckRx + 0.24 * trapFlare + 0.68 * shoulderSpread - 0.09 * bustTaper;
+          const neckRz = (0.238 + 0.032 * smoothstep(0.0, 0.45, t)) * topTaper;
+          const rz = neckRz + 0.14 * trapFlare + 0.15 * shoulderSpread - 0.05 * bustTaper;
+          const zCenter = baseNeckZ + 0.09 * smoothstep(0.0, 0.68, t) - 0.03 * smoothstep(0.68, 1.0, t);
+
+          for (let s = 0; s <= N_SEG; s++) {
+            const ang = -Math.PI + (s / N_SEG) * Math.PI * 2;
+            const sinA = Math.sin(ang);
+            const cosA = Math.cos(ang);
+            const absSinA = Math.abs(sinA);
+            const absA = Math.abs(ang);
+
+            const lateralWeight = Math.pow(absSinA, 1.6);
+            let y = yTop + (yBotBase - yTop) * t - 0.11 * shoulderSpread * lateralWeight + 0.16 * Math.pow(t, 3.0) * lateralWeight;
+
+            const torsoWeight = smoothstep(0.52, 0.85, t);
+            const sqExp = 1.0 - 0.26 * torsoWeight;
+            let x = Math.sign(sinA) * Math.pow(absSinA, sqExp) * rx;
+            let z = zCenter + Math.sign(cosA) * Math.pow(Math.abs(cosA), sqExp) * rz;
+
+            if (cosA > 0) {
+              z += 0.045 * torsoWeight * Math.pow(cosA, 1.5) * smoothstep(0.60, 0.92, t);
+            } else {
+              z -= 0.035 * torsoWeight * Math.pow(-cosA, 1.6);
+            }
+
+            // Sternocleidomastoid (SCM) paired ridges
+            const scmProgress = clamp((t - 0.04) / 0.54, 0, 1);
+            const scmTargetAng = 1.48 - 1.24 * Math.pow(scmProgress, 0.88);
+            const scmEnv = smoothstep(0.02, 0.14, t) * smoothstep(0.65, 0.50, t);
+            const scmRidge = 0.034 * gauss(Math.abs(absA - scmTargetAng), 0.19) * scmEnv;
+            const scmClavAng = scmTargetAng + 0.26 * smoothstep(0.32, 0.56, t);
+            const scmClavRidge = 0.018 * gauss(Math.abs(absA - scmClavAng), 0.16) * smoothstep(0.28, 0.48, t) * smoothstep(0.64, 0.52, t);
+
+            // Suprasternal notch
+            const dNotchA = absA / 0.24;
+            const dNotchT = (t - 0.585) / 0.068;
+            const notchDip = 0.056 * Math.exp(-0.5 * (dNotchA * dNotchA + dNotchT * dNotchT));
+
+            // Throat / laryngeal contour + carotid hollows
+            const dThroatA = absA / 0.24;
+            const dThroatT = (t - 0.29) / 0.11;
+            const throatBump = 0.017 * Math.exp(-0.5 * (dThroatA * dThroatA + dThroatT * dThroatT));
+            const carotidAng = scmTargetAng * 0.52;
+            const carotidDip = 0.014 * gauss(Math.abs(absA - carotidAng), 0.16) * scmEnv * smoothstep(0.06, 0.25, absA);
+
+            // Clavicles & supraclavicular hollows
+            const clavSpan = smoothstep(0.14, 0.30, absA) * smoothstep(1.36, 1.12, absA);
+            const clavT = 0.605 - 0.022 * Math.sin((absA - 0.22) * 2.2);
+            const dClav = (t - clavT) / 0.034;
+            const clavRidge = 0.038 * Math.exp(-0.5 * dClav * dClav) * clavSpan * smoothstep(-0.15, 0.25, cosA);
+
+            const supraSpan = smoothstep(0.28, 0.48, absA) * smoothstep(1.18, 0.90, absA);
+            const dSupraT = (t - (clavT - 0.068)) / 0.044;
+            const supraDip = 0.040 * Math.exp(-0.5 * dSupraT * dSupraT) * supraSpan * smoothstep(-0.1, 0.25, cosA);
+
+            // Trapezius & posterior nuchal groove
+            const trapAngMask = smoothstep(0.85, 1.38, absA) * smoothstep(2.65, 2.05, absA);
+            const dTrapT = (t - 0.50) / 0.18;
+            const trapMuscle = 0.034 * Math.exp(-0.5 * dTrapT * dTrapT) * trapAngMask;
+            const backMid = smoothstep(2.72, Math.PI, absA);
+            const nuchalGroove = 0.022 * backMid * smoothstep(0.05, 0.25, t) * smoothstep(0.95, 0.65, t);
+            const sternalDip = 0.014 * smoothstep(0.24, 0.0, absA) * smoothstep(0.64, 0.88, t);
+
+            // Deltoids & deltopectoral groove
+            const deltSpan = smoothstep(1.12, 1.48, absA) * smoothstep(2.08, 1.68, absA);
+            const dDeltT = (t - 0.78) / 0.16;
+            const deltFull = 0.052 * Math.exp(-0.5 * dDeltT * dDeltT) * deltSpan;
+            const dpGroove = 0.022 * gauss(Math.abs(absA - 1.08), 0.11) * smoothstep(0.60, 0.78, t) * smoothstep(0.98, 0.84, t);
+
+            const radLen = Math.hypot(x, z - zCenter) || 1;
+            const netDisp =
+              scmRidge + scmClavRidge + throatBump + clavRidge + trapMuscle + deltFull -
+              notchDip - carotidDip - supraDip - nuchalGroove - sternalDip - dpGroove;
+            x += (x / radLen) * netDisp;
+            z += ((z - zCenter) / radLen) * netDisp;
+            y += clavRidge * 0.18 + trapMuscle * 0.24;
+
+            const submentalAo = 0.22 * smoothstep(0.32, 0.04, t);
+            const hollowAo =
+              0.24 * Math.exp(-0.5 * (dNotchA * dNotchA + dNotchT * dNotchT)) +
+              0.20 * Math.exp(-0.5 * dSupraT * dSupraT) * supraSpan +
+              0.10 * gauss(Math.abs(absA - carotidAng), 0.16) * scmEnv +
+              0.12 * backMid * smoothstep(0.05, 0.25, t) * smoothstep(0.9, 0.6, t) +
+              0.14 * gauss(Math.abs(absA - 1.08), 0.11) * smoothstep(0.62, 0.80, t);
+
+            positions[pIdx] = basePositions[pIdx] = x;
+            positions[pIdx + 1] = basePositions[pIdx + 1] = y;
+            positions[pIdx + 2] = basePositions[pIdx + 2] = z;
+            pIdx += 3;
+            ao[aoIdx++] = clamp(1.0 - submentalAo - hollowAo, 0.56, 1.0);
+          }
+        }
+
+        positions[topCenterIdx * 3] = basePositions[topCenterIdx * 3] = 0;
+        positions[topCenterIdx * 3 + 1] = basePositions[topCenterIdx * 3 + 1] = yTop;
+        positions[topCenterIdx * 3 + 2] = basePositions[topCenterIdx * 3 + 2] = baseNeckZ;
+        ao[topCenterIdx] = 0.7;
+
+        positions[botCenterIdx * 3] = basePositions[botCenterIdx * 3] = 0;
+        positions[botCenterIdx * 3 + 1] = basePositions[botCenterIdx * 3 + 1] = yBotBase + 0.02;
+        positions[botCenterIdx * 3 + 2] = basePositions[botCenterIdx * 3 + 2] = baseNeckZ + 0.09;
+        ao[botCenterIdx] = 0.78;
+
+        const indices = new Uint32Array((N_RINGS * N_SEG * 2 + N_SEG * 2) * 3);
+        let idx = 0;
+        for (let r = 0; r < N_RINGS; r++) {
+          for (let s = 0; s < N_SEG; s++) {
+            const a = r * stride + s;
+            const b = (r + 1) * stride + s;
+            const c = (r + 1) * stride + (s + 1);
+            const d = r * stride + (s + 1);
+            indices[idx++] = a; indices[idx++] = b; indices[idx++] = d;
+            indices[idx++] = b; indices[idx++] = c; indices[idx++] = d;
+          }
+        }
+        for (let s = 0; s < N_SEG; s++) {
+          indices[idx++] = topCenterIdx; indices[idx++] = s; indices[idx++] = s + 1;
+        }
+        const botStart = N_RINGS * stride;
+        for (let s = 0; s < N_SEG; s++) {
+          indices[idx++] = botCenterIdx; indices[idx++] = botStart + s + 1; indices[idx++] = botStart + s;
+        }
+
+        const seamPairs = [];
+        for (let r = 0; r <= N_RINGS; r++) seamPairs.push([r * stride, r * stride + N_SEG]);
+        const normals = computeSmoothNormals(positions, indices, seamPairs);
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('aBasePos', new THREE.BufferAttribute(basePositions, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geo.setAttribute('aAo', new THREE.BufferAttribute(ao, 1));
+        geo.setIndex(new THREE.BufferAttribute(indices, 1));
+        return geo;
+      }
+
+      // =========================================================================
+      // 3. Cel-Shaded + Kamiashi Reference Planes Material (Real Shadow Occlusion)
+      // =========================================================================
+      const sharedUniforms = {
+        uLightingEnabled: { value: 1.0 },
+        uSurfaceMode: { value: 0.0 },      // 0 = Kamiashi Planes, 1 = Clay Study
+        uShadowContrast: { value: 0.62 },
+        uEarAoEnabled: { value: 1.0 },
+      };
+
+      function createCelReferenceMaterial(partId) {
+        // partId: 0 = head (Kamiashi planes), 1 = ear, 2 = neck/shoulders
+        const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+        mat.customProgramCacheKey = () => `anime-head-cel-part-${partId}`;
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uLightingEnabled = sharedUniforms.uLightingEnabled;
+          shader.uniforms.uSurfaceMode = sharedUniforms.uSurfaceMode;
+          shader.uniforms.uShadowContrast = sharedUniforms.uShadowContrast;
+          shader.uniforms.uEarAoEnabled = sharedUniforms.uEarAoEnabled;
+          shader.uniforms.uPartId = { value: partId };
+
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+               attribute vec3 aBasePos;
+               attribute float aAo;
+               varying vec3 vBasePos;
+               varying float vAo;`,
+            )
+            .replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+               vBasePos = aBasePos;
+               vAo = aAo;`,
+            );
+
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+               uniform float uLightingEnabled;
+               uniform float uSurfaceMode;
+               uniform float uShadowContrast;
+               uniform float uEarAoEnabled;
+               uniform float uPartId;
+               varying vec3 vBasePos;
+               varying float vAo;
+
+               float aaStep(float edge, float val) {
+                 float w = max(fwidth(val - edge), 0.0025);
+                 return smoothstep(edge - w, edge + w, val);
+               }
+
+               vec3 evalKamiashiHeadColor(vec3 p) {
+                 float ax = abs(p.x);
+                 // Exact Kamiashi reference plane palette (converted cleanly to linear via pow 2.2)
+                 vec3 cScalpTop   = vec3(1.000, 0.969, 0.894); // #fff7e4
+                 vec3 cScalpLow   = vec3(0.992, 0.906, 0.847); // #fde7d8
+                 vec3 cPinkBand   = vec3(0.957, 0.780, 0.882); // #f4c7e1
+                 vec3 cYellowEye  = vec3(0.992, 0.976, 0.831); // #fdf9d4
+                 vec3 cEyeLine    = vec3(0.486, 0.722, 0.871); // #7cb8de
+                 vec3 cSkyBlue    = vec3(0.518, 0.761, 0.902); // #84c2e6
+                 vec3 cMintSide   = vec3(0.761, 0.925, 0.922); // #c2eceb
+                 vec3 cPeachFace  = vec3(0.992, 0.886, 0.824); // #fde2d2
+                 vec3 cWhiteMouth = vec3(1.000, 1.000, 1.000); // #ffffff
+                 vec3 cUnderGray  = vec3(0.918, 0.925, 0.941); // #eaecf0
+
+                 // 1. Base scalp gradient
+                 vec3 col = mix(cScalpLow, cScalpTop, smoothstep(-0.20, 0.65, p.y));
+
+                 // 2. Cool gray occipital & submental underside
+                 float grayBackY = -0.39 - 0.065 * smoothstep(0.55, 0.0, ax);
+                 float grayY = mix(grayBackY, -0.945, smoothstep(-0.12, 0.54, p.z));
+                 float inGray = 1.0 - aaStep(grayY, p.y);
+                 col = mix(col, cUnderGray, inGray);
+
+                 // 3. Loomis side blue temple ring + mint-cyan side disc
+                 float sideEllOuter = length(vec2((p.z - 0.02) / 0.590, (p.y - 0.15) / 0.645));
+                 float sideEllInner = length(vec2((p.z - 0.02) / 0.445, (p.y - 0.15) / 0.485));
+                 float lateralSide = aaStep(0.32, ax);
+                 float inBlueRing = (1.0 - aaStep(1.0, sideEllOuter)) * lateralSide;
+                 // Extend blue ring cleanly down cheek & side-jaw (above gray underside)
+                 float inCheekBlue = (1.0 - aaStep(0.15, p.y)) * aaStep(-0.18, p.z) * (1.0 - inGray);
+                 float inBlueSide = clamp(max(inBlueRing, inCheekBlue), 0.0, 1.0);
+                 col = mix(col, cSkyBlue, inBlueSide);
+
+                 float inMintDisc = (1.0 - aaStep(1.0, sideEllInner)) * aaStep(0.42, ax);
+                 col = mix(col, cMintSide, inMintDisc);
+
+                 // 4. Front face planes (in front of the blue temple ring & cheek chevron)
+                 float frontSide = aaStep(0.20, p.z);
+                 float yBrow = 0.165 - 0.055 * smoothstep(0.0, 0.62, ax);
+                 float yForeTop = 0.575 - 0.075 * smoothstep(0.0, 0.62, ax);
+
+                 // Pink forehead band (bounded laterally by the blue temple ring)
+                 float inPinkBand = aaStep(yBrow, p.y) * (1.0 - aaStep(yForeTop, p.y)) * frontSide * (1.0 - inBlueRing);
+                 col = mix(col, cPinkBand, inPinkBand);
+
+                 // Eye-socket pale-yellow diamond chevron (y in [-0.535, yBrow])
+                 float tAboveEye = clamp((p.y - (-0.255)) / max(0.01, (yBrow - (-0.255))), 0.0, 1.0);
+                 float tBelowEye = clamp(((-0.255) - p.y) / max(0.01, ((-0.255) - (-0.535))), 0.0, 1.0);
+                 float zChevron = p.y >= -0.255
+                   ? mix(0.470, 0.755, tAboveEye)
+                   : mix(0.470, 0.685, tBelowEye);
+                 float inEyeYellow = aaStep(-0.535, p.y) * (1.0 - aaStep(yBrow, p.y)) * aaStep(zChevron, p.z);
+                 col = mix(col, cYellowEye, inEyeYellow);
+
+                 // Crisp horizontal cyan eye-line across the yellow eye socket
+                 float eyeLineDist = abs(p.y - (-0.255));
+                 float inEyeLine = (1.0 - aaStep(0.010, eyeLineDist)) * inEyeYellow;
+                 col = mix(col, cEyeLine, inEyeLine);
+
+                 // Warm peach lower face (y in [-0.93, -0.535]) framed smoothly by the blue jawline rim
+                 float zJawFront = mix(0.685, 0.565, smoothstep(-0.535, -0.94, p.y));
+                 float xJawMax = mix(0.555, 0.0, pow(smoothstep(-0.535, -0.935, p.y), 1.05));
+                 float inPeachLower =
+                   (1.0 - aaStep(-0.535, p.y)) *
+                   aaStep(-0.935, p.y) *
+                   aaStep(zJawFront, p.z) *
+                   (1.0 - aaStep(xJawMax, ax));
+                 col = mix(col, cPeachFace, inPeachLower);
+
+                 // White stylized anime smile highlight inside peach lower face
+                 float mouthY = -0.685 + 0.032 * clamp((ax / 0.195) * (ax / 0.195), 0.0, 1.0);
+                 float mouthH = 0.044 * max(0.0, 1.0 - pow(ax / 0.205, 1.65));
+                 float inMouth = (1.0 - aaStep(mouthH, abs(p.y - mouthY))) * (1.0 - aaStep(0.205, ax)) * inPeachLower;
+                 col = mix(col, cWhiteMouth, inMouth);
+
+                 // Sky-blue nose bridge (inverted V wedge) + rounded teardrop nose tip
+                 float tBridge = clamp((p.y - (-0.255)) / max(0.01, (0.165 - (-0.255))), 0.0, 1.0);
+                 float wBridge = mix(0.048, 0.168, tBridge);
+                 float inNoseBridge = aaStep(-0.255, p.y) * (1.0 - aaStep(yBrow, p.y)) * (1.0 - aaStep(wBridge, ax)) * aaStep(0.55, p.z);
+
+                 float tipT = clamp(((-0.255) - p.y) / (0.535 - 0.255), 0.0, 1.0);
+                 float wTip = 0.048 + 0.046 * sin(tipT * 3.14159265) * (1.0 - 0.28 * tipT);
+                 float wTipRounded = wTip * sqrt(max(0.0, 1.0 - pow(max(0.0, (tipT - 0.62) / 0.38), 2.0)));
+                 float inNoseTip = (1.0 - aaStep(-0.255, p.y)) * aaStep(-0.538, p.y) * (1.0 - aaStep(wTipRounded, ax)) * aaStep(0.55, p.z);
+                 col = mix(col, cSkyBlue, clamp(max(inNoseBridge, inNoseTip), 0.0, 1.0));
+
+                 // Subtle specular dot on nose tip in flat planes view
+                 float noseDot = 1.0 - smoothstep(0.012, 0.032, length(vec2(ax, p.y + 0.445)));
+                 col = mix(col, vec3(0.75, 0.89, 0.97), noseDot * 0.45 * inNoseTip);
+
+                 return pow(col, vec3(2.2));
+               }
+
+               vec3 evalBaseColor(vec3 p) {
+                 vec3 clayLinear = pow(vec3(0.915, 0.890, 0.860), vec3(2.2));
+                 if (uSurfaceMode > 0.5) {
+                   return clayLinear;
+                 }
+                 if (uPartId < 0.5) {
+                   return evalKamiashiHeadColor(p);
+                 } else if (uPartId < 1.5) {
+                   // Kamiashi ear pink (#f0c4dc)
+                   return pow(vec3(0.941, 0.769, 0.863), vec3(2.2));
+                 } else {
+                   // Harmonious sculpted bust cream-peach (#f4dfd2)
+                   return pow(vec3(0.955, 0.875, 0.824), vec3(2.2));
+                 }
+               }`,
+            )
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+               vec3 refAlbedo = evalBaseColor(vBasePos);
+               diffuseColor.rgb = refAlbedo;`,
+            )
+            .replace(
+              '#include <lights_fragment_end>',
+              `#include <lights_fragment_end>
+               // Measure real direct SpotLight irradiance (includes cone falloff & shadow map occlusion!)
+               float directLuma = dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114));
+               float refLuma = max(0.001, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
+               float litRatio = directLuma / (refLuma * 0.72);
+
+               // Crisp 2-tone cel-shading terminator with soft subtle secondary highlight step
+               float celCore = smoothstep(0.28, 0.36, litRatio);
+               float celHi   = smoothstep(0.84, 0.94, litRatio);
+
+               // Anatomical ambient occlusion (sculpted ear concha/scapha/fossa & neck hollows)
+               float aoStrength = (uPartId > 0.5 && uPartId < 1.5) ? uEarAoEnabled : 1.0;
+               float aoFactor = mix(1.0, vAo, aoStrength);
+
+               // Cool cel shadow tint scaled by user Shadow Contrast slider
+               vec3 shadowTint = mix(vec3(1.0), vec3(0.60, 0.65, 0.79), uShadowContrast);
+               vec3 litTint = mix(shadowTint, vec3(1.015, 1.008, 0.996), celCore);
+               litTint += vec3(0.05, 0.05, 0.045) * celHi * (0.35 + 0.65 * uShadowContrast);
+
+               // Apply AO inside ear folds and neck hollows for unmistakable anatomical depth
+               float aoShaded = mix(0.55 + 0.45 * aoFactor, aoFactor, 0.65 + 0.35 * uShadowContrast);
+               vec3 celColor = diffuseColor.rgb * litTint * aoShaded;
+
+               // Pure flat unlit display colors when lighting is toggled OFF
+               vec3 unlitColor = diffuseColor.rgb;
+               vec3 finalOut = mix(unlitColor, celColor, uLightingEnabled);
+
+               reflectedLight.directDiffuse = finalOut;
+               reflectedLight.indirectDiffuse = vec3(0.0);
+               reflectedLight.directSpecular = vec3(0.0);
+               reflectedLight.indirectSpecular = vec3(0.0);`,
+            );
+        };
+        return mat;
+      }
+
+      function createOutlineMaterial(thickness) {
+        return new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          polygonOffset: true,
+          polygonOffsetFactor: 2.0,
+          polygonOffsetUnits: 2.0,
+          uniforms: {
+            uThickness: { value: thickness },
+            uColor: { value: new THREE.Color('#4d4d54') },
+          },
+          vertexShader: `
+            uniform float uThickness;
+            void main() {
+              vec3 pos = position + normal * uThickness;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor;
+            void main() {
+              gl_FragColor = vec4(uColor, 1.0);
+            }
+          `,
+        });
+      }
+
+      // =========================================================================
+      // 4. Three.js Scene, Renderer, SpotLight, Controls & Software-GL Discipline
+      // =========================================================================
+      const container = document.getElementById('viewport');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.NoToneMapping;
+
+      // Detect software WebGL (SwiftShader / llvmpipe) to keep rendering crisp and responsive
+      let isSoftwareGl = false;
+      try {
+        const gl = renderer.getContext();
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const str = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '';
+        isSoftwareGl = /swiftshader|llvmpipe|softpipe|mesa|software/i.test(String(str));
+      } catch (_) {}
+
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#f7f7f5');
+
+      const camera = new THREE.PerspectiveCamera(
+        34,
+        container.clientWidth / Math.max(1, container.clientHeight),
+        0.1,
+        100,
+      );
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enablePan = false;
+      controls.enableDamping = !isSoftwareGl;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 12.0;
+      controls.target.set(0, -0.35, 0);
+
+      // Single adjustable SpotLight casting real cel-shaded occlusion shadows
+      const spotLight = new THREE.SpotLight(0xffffff, 26.0, 26.0, Math.PI / 4.2, 0.18, 1.2);
+      spotLight.castShadow = true;
+      const shadowRes = isSoftwareGl ? 512 : 1024;
+      spotLight.shadow.mapSize.set(shadowRes, shadowRes);
+      spotLight.shadow.camera.near = 1.5;
+      spotLight.shadow.camera.far = 14.0;
+      spotLight.shadow.bias = -0.0005;
+      spotLight.shadow.normalBias = 0.022;
+      spotLight.target.position.set(0, -0.22, 0);
+      scene.add(spotLight);
+      scene.add(spotLight.target);
+
+      // Subtle minimal geometric light direction guide (non-intrusive flat 3D indicator)
+      const lightGuideGroup = new THREE.Group();
+      const lightMarkerMesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.085, 0),
+        new THREE.MeshBasicMaterial({ color: '#2563a8' }),
+      );
+      const lightRayGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, -0.22, 0),
+      ]);
+      const lightRayLine = new THREE.Line(
+        lightRayGeo,
+        new THREE.LineBasicMaterial({ color: '#2563a8', transparent: true, opacity: 0.32 }),
+      );
+      lightGuideGroup.add(lightMarkerMesh);
+      lightGuideGroup.add(lightRayLine);
+      scene.add(lightGuideGroup);
+
+      // =========================================================================
+      // 5. Scene Meshes (Head, Photorealistic L/R Ears, Neck & Shoulders, Outlines)
+      // =========================================================================
+      const state = {
+        ratios: {
+          craniumWidth: 0,
+          craniumHeight: 0,
+          faceLength: 0,
+          jawTaper: 0,
+          chinLength: 0,
+          noseProjection: 0,
+          earScale: EAR_DEFAULTS.scale,
+          earX: EAR_DEFAULTS.offsetX,
+          earY: EAR_DEFAULTS.offsetY,
+          earZ: EAR_DEFAULTS.offsetZ,
+        },
+        lightingEnabled: true,
+        lightAzimuthDeg: 38,
+        lightElevationDeg: 42,
+        shadowContrast: 0.62,
+        lightGuideVisible: true,
+        showNeck: true,
+        surfaceMode: 'planes', // 'planes' | 'clay'
+        outlineEnabled: true,
+        earAoEnabled: true,
+        activePreset: 'threeQuarterL',
+      };
+
+      const modelRoot = new THREE.Group();
+      scene.add(modelRoot);
+
+      const headMat = createCelReferenceMaterial(0);
+      const earMat = createCelReferenceMaterial(1);
+      const neckMat = createCelReferenceMaterial(2);
+
+      const headOutlineMat = createOutlineMaterial(0.0075);
+      const earOutlineMat = createOutlineMaterial(0.0040);
+      const neckOutlineMat = createOutlineMaterial(0.0075);
+
+      const headGeo = buildHeadBufferGeometry(state.ratios);
+      const headMesh = new THREE.Mesh(headGeo, headMat);
+      headMesh.castShadow = true;
+      headMesh.receiveShadow = true;
+      const headOutline = new THREE.Mesh(headGeo, headOutlineMat);
+      modelRoot.add(headMesh, headOutline);
+
+      let leftEarGeo = buildEarBufferGeometry(1, state.ratios);
+      let rightEarGeo = buildEarBufferGeometry(-1, state.ratios);
+      const leftEarMesh = new THREE.Mesh(leftEarGeo, earMat);
+      const rightEarMesh = new THREE.Mesh(rightEarGeo, earMat);
+      leftEarMesh.castShadow = leftEarMesh.receiveShadow = true;
+      rightEarMesh.castShadow = rightEarMesh.receiveShadow = true;
+      const leftEarOutline = new THREE.Mesh(leftEarGeo, earOutlineMat);
+      const rightEarOutline = new THREE.Mesh(rightEarGeo, earOutlineMat);
+      modelRoot.add(leftEarMesh, rightEarMesh, leftEarOutline, rightEarOutline);
+
+      let neckGeo = buildNeckBufferGeometry(state.ratios);
+      const neckGroup = new THREE.Group();
+      const neckMesh = new THREE.Mesh(neckGeo, neckMat);
+      neckMesh.castShadow = true;
+      neckMesh.receiveShadow = true;
+      const neckOutline = new THREE.Mesh(neckGeo, neckOutlineMat);
+      neckGroup.add(neckMesh, neckOutline);
+      modelRoot.add(neckGroup);
+
+      // =========================================================================
+      // 6. Camera Presets, Smooth Transitions & Coalesced On-Demand Render Loop
+      // =========================================================================
+      const PRESETS = {
+        front:         { az: 0,    el: 0,   dist: 6.4 },
+        half:          { az: 24,   el: 4,   dist: 6.4 },
+        threeQuarterL: { az: 45,   el: 6,   dist: 6.4 },
+        threeQuarterR: { az: -45,  el: 6,   dist: 6.4 },
+        sideL:         { az: 90,   el: 0,   dist: 6.4 },
+        sideR:         { az: -90,  el: 0,   dist: 6.4 },
+        back:          { az: 180,  el: 0,   dist: 6.4 },
+        high:          { az: 32,   el: 38,  dist: 6.6 },
+        low:           { az: 32,   el: -24, dist: 6.6 },
+        reset:         { az: 45,   el: 6,   dist: 6.4 },
+      };
+
+      let animGoal = null;
+      let viewRoll = 0; // camera roll in radians, applied at render time
+      let renderScheduled = false;
+      let lastFrameTime = 0;
+
+      function targetYForAnatomy() {
+        return state.showNeck ? -0.56 : -0.10;
+      }
+
+      function aspectDistanceMultiplier() {
+        const aspect = container.clientWidth / Math.max(1, container.clientHeight);
+        return aspect < 1.0 ? clamp(1.0 / Math.max(0.45, aspect), 1.0, 2.05) : 1.0;
+      }
+
+      function setCameraSpherical(azDeg, elDeg, dist, targetY = targetYForAnatomy()) {
+        const az = (azDeg * Math.PI) / 180;
+        const el = (elDeg * Math.PI) / 180;
+        const ce = Math.cos(el);
+        controls.target.set(0, targetY, 0);
+        camera.position.set(
+          Math.sin(az) * ce * dist,
+          targetY + Math.sin(el) * dist,
+          Math.cos(az) * ce * dist,
+        );
+        camera.lookAt(controls.target);
+        controls.update();
+      }
+
+      function goToPreset(name, instant = false, keepRoll = false) {
+        const p = PRESETS[name] || PRESETS.threeQuarterL;
+        state.activePreset = name === 'reset' ? 'threeQuarterL' : name;
+        syncPresetButtons();
+
+        const targetY = targetYForAnatomy();
+        const baseDist = state.showNeck ? p.dist : p.dist * 0.78;
+        const dist = baseDist * aspectDistanceMultiplier();
+        if (instant || isSoftwareGl) {
+          animGoal = null;
+          if (!keepRoll) viewRoll = 0;
+          setCameraSpherical(p.az, p.el, dist, targetY);
+          requestRender();
+          return;
+        }
+        const az = (p.az * Math.PI) / 180;
+        const el = (p.el * Math.PI) / 180;
+        const ce = Math.cos(el);
+        animGoal = {
+          pos: new THREE.Vector3(Math.sin(az) * ce * dist, targetY + Math.sin(el) * dist, Math.cos(az) * ce * dist),
+          target: new THREE.Vector3(0, targetY, 0),
+          roll: keepRoll ? viewRoll : 0,
+        };
+        requestRender();
+      }
+
+      function updateSpotLightTransform() {
+        const az = (state.lightAzimuthDeg * Math.PI) / 180;
+        const el = (state.lightElevationDeg * Math.PI) / 180;
+        const dist = 5.4;
+        const ce = Math.cos(el);
+        const lx = Math.sin(az) * ce * dist;
+        const ly = -0.15 + Math.sin(el) * dist;
+        const lz = Math.cos(az) * ce * dist;
+        spotLight.position.set(lx, ly, lz);
+        spotLight.target.position.set(0, state.showNeck ? -0.45 : -0.10, 0);
+        spotLight.target.updateMatrixWorld();
+
+        // Compact in-frame directional spotlight indicator
+        const mDist = 1.62;
+        const mx = Math.sin(az) * ce * mDist;
+        const my = -0.12 + Math.sin(el) * mDist;
+        const mz = Math.cos(az) * ce * mDist;
+        lightMarkerMesh.position.set(mx, my, mz);
+        const rayPos = lightRayGeo.getAttribute('position');
+        rayPos.setXYZ(0, mx, my, mz);
+        rayPos.setXYZ(1, mx * 0.68, my * 0.68 - 0.05, mz * 0.68);
+        rayPos.needsUpdate = true;
+        lightGuideGroup.visible = state.lightingEnabled && state.lightGuideVisible;
+      }
+
+      function applyRatioDeformations() {
+        updateHeadGeometryInPlace(headGeo, state.ratios);
+
+        const nextLeftEar = buildEarBufferGeometry(1, state.ratios);
+        const nextRightEar = buildEarBufferGeometry(-1, state.ratios);
+        leftEarMesh.geometry = leftEarOutline.geometry = nextLeftEar;
+        rightEarMesh.geometry = rightEarOutline.geometry = nextRightEar;
+        leftEarGeo.dispose();
+        rightEarGeo.dispose();
+        leftEarGeo = nextLeftEar;
+        rightEarGeo = nextRightEar;
+
+        const nextNeck = buildNeckBufferGeometry(state.ratios);
+        neckMesh.geometry = neckOutline.geometry = nextNeck;
+        neckGeo.dispose();
+        neckGeo = nextNeck;
+        requestRender();
+      }
+
+      // --- Anaglyph compositing (own implementation: adjustable separation + colors) ---
+      const anaglyph = { ...ANAGLYPH_DEFAULTS, preset: 'custom' };
+      for (const [key, pr] of Object.entries(ANAGLYPH_PRESETS)) {
+        if (pr.left.toLowerCase() === anaglyph.leftColor.toLowerCase() && pr.right.toLowerCase() === anaglyph.rightColor.toLowerCase()) anaglyph.preset = key;
+      }
+      const stereoCam = new THREE.StereoCamera();
+      const anaSize = new THREE.Vector2();
+      let anaRtL = null;
+      let anaRtR = null;
+      const anaMat = new THREE.ShaderMaterial({
+        uniforms: {
+          tL: { value: null },
+          tR: { value: null },
+          cL: { value: new THREE.Color(ANAGLYPH_DEFAULTS.leftColor) },
+          cR: { value: new THREE.Color(ANAGLYPH_DEFAULTS.rightColor) },
+          uMono: { value: 0.0 },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D tL;
+          uniform sampler2D tR;
+          uniform vec3 cL;
+          uniform vec3 cR;
+          uniform float uMono;
+          varying vec2 vUv;
+          void main() {
+            vec3 l = texture2D(tL, vUv).rgb;
+            vec3 r = texture2D(tR, vUv).rgb;
+            vec3 col;
+            if (uMono > 0.5) {
+              vec3 w = vec3(0.2126, 0.7152, 0.0722);
+              col = dot(l, w) * cL + dot(r, w) * cR;
+            } else {
+              col = l * cL + r * cR;
+            }
+            gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const anaScene = new THREE.Scene();
+      const anaQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), anaMat);
+      anaQuad.frustumCulled = false;
+      anaScene.add(anaQuad);
+      const anaCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      function ensureAnaglyphTargets() {
+        renderer.getDrawingBufferSize(anaSize);
+        const w = Math.max(1, Math.floor(anaSize.x));
+        const h = Math.max(1, Math.floor(anaSize.y));
+        if (!anaRtL) {
+          const opts = { type: THREE.HalfFloatType, depthBuffer: true, samples: isSoftwareGl ? 0 : 4 };
+          anaRtL = new THREE.WebGLRenderTarget(w, h, opts);
+          anaRtR = new THREE.WebGLRenderTarget(w, h, opts);
+        } else if (anaRtL.width !== w || anaRtL.height !== h) {
+          anaRtL.setSize(w, h);
+          anaRtR.setSize(w, h);
+        }
+      }
+
+      function renderAnaglyph() {
+        ensureAnaglyphTargets();
+        camera.focus = Math.max(0.1, camera.position.distanceTo(controls.target));
+        stereoCam.eyeSep = anaglyph.separation;
+        stereoCam.update(camera);
+
+        renderer.setRenderTarget(anaRtL);
+        renderer.render(scene, stereoCam.cameraL);
+        renderer.setRenderTarget(anaRtR);
+        renderer.render(scene, stereoCam.cameraR);
+        renderer.setRenderTarget(null);
+
+        anaMat.uniforms.tL.value = anaRtL.texture;
+        anaMat.uniforms.tR.value = anaRtR.texture;
+        renderer.render(anaScene, anaCam);
+      }
+
+      const _rollQuat = new THREE.Quaternion();
+      const _zAxis = new THREE.Vector3(0, 0, 1);
+      function renderOnce() {
+        // Roll is applied only for the duration of the render so OrbitControls
+        // (which re-derives orientation via lookAt) is never disturbed.
+        const savedQuat = camera.quaternion.clone();
+        if (viewRoll !== 0) camera.quaternion.multiply(_rollQuat.setFromAxisAngle(_zAxis, viewRoll));
+        camera.updateMatrixWorld(true);
+        if (anaglyph.enabled) renderAnaglyph();
+        else renderer.render(scene, camera);
+        camera.quaternion.copy(savedQuat);
+        camera.updateMatrixWorld(true);
+      }
+
+      function frameTick(now) {
+        renderScheduled = false;
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
+        lastFrameTime = now;
+
+        let needsMore = false;
+        if (animGoal) {
+          const alpha = 1 - Math.exp(-10 * dt);
+          camera.position.lerp(animGoal.pos, alpha);
+          controls.target.lerp(animGoal.target, alpha);
+          viewRoll += (animGoal.roll - viewRoll) * alpha;
+          if (
+            camera.position.distanceTo(animGoal.pos) < 0.01 &&
+            controls.target.distanceTo(animGoal.target) < 0.01 &&
+            Math.abs(viewRoll - animGoal.roll) < 0.002
+          ) {
+            camera.position.copy(animGoal.pos);
+            controls.target.copy(animGoal.target);
+            viewRoll = animGoal.roll;
+            animGoal = null;
+          } else {
+            needsMore = true;
+          }
+          controls.update();
+        } else if (controls.enableDamping) {
+          if (controls.update()) needsMore = true;
+        }
+
+        renderOnce();
+        if (needsMore) requestRender();
+      }
+
+      function requestRender() {
+        if (renderScheduled) return;
+        renderScheduled = true;
+        requestAnimationFrame(frameTick);
+      }
+
+      // Cancel preset transition immediately when user interacts
+      controls.addEventListener('start', () => {
+        animGoal = null;
+      });
+      controls.addEventListener('change', requestRender);
+
+      window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = Math.max(1, container.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        goToPreset(state.activePreset, true, true);
+      });
+
+      // =========================================================================
+      // 7. UI Bindings & State Synchronization
+      // =========================================================================
+      const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+      const panels = Array.from(document.querySelectorAll('.panel'));
+
+      function selectTab(tabId) {
+        tabs.forEach((btn) => {
+          const active = btn.id === tabId;
+          btn.setAttribute('aria-selected', String(active));
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('is-active', p.getAttribute('aria-labelledby') === tabId);
+        });
+      }
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => selectTab(btn.id));
+      });
+
+      const presetButtons = Array.from(document.querySelectorAll('[data-preset]'));
+      function syncPresetButtons() {
+        presetButtons.forEach((btn) => {
+          const key = btn.getAttribute('data-preset');
+          btn.classList.toggle('is-active', key === state.activePreset);
+        });
+      }
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => goToPreset(btn.getAttribute('data-preset')));
+      });
+
+      const dock = document.getElementById('control-dock');
+      const btnToggleDock = document.getElementById('btn-toggle-dock');
+      function setDockVisible(visible) {
+        dock.classList.toggle('is-hidden', !visible);
+        btnToggleDock.textContent = visible ? 'Hide' : 'Controls';
+        btnToggleDock.setAttribute('aria-expanded', String(visible));
+      }
+      btnToggleDock.addEventListener('click', () => {
+        setDockVisible(dock.classList.contains('is-hidden'));
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'h' || e.key === 'H') setDockVisible(dock.classList.contains('is-hidden'));
+      });
+
+      // Reset view (front, no roll)
+      document.getElementById('btn-reset-view').addEventListener('click', () => goToPreset('front'));
+
+      // Keyboard: WASD orbit, Q/E roll (held keys rotate continuously)
+      const heldKeys = new Set();
+      const VIEW_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e']);
+      const TYPING_INPUT_TYPES = new Set(['range', 'color', 'checkbox', 'radio', 'button']);
+      const orbitSpherical = new THREE.Spherical();
+      const orbitOffset = new THREE.Vector3();
+      let keyLoopId = 0;
+      let lastKeyTime = 0;
+
+      function keyLoop(now) {
+        keyLoopId = 0;
+        if (!heldKeys.size) return;
+        const dt = Math.min(0.05, (now - lastKeyTime) / 1000 || 0.016);
+        lastKeyTime = now;
+        const orbit = (KEY_ORBIT_DEG_PER_SEC * Math.PI / 180) * dt;
+        const roll = (KEY_ROLL_DEG_PER_SEC * Math.PI / 180) * dt;
+
+        let dTheta = 0;
+        let dPhi = 0;
+        let dRoll = 0;
+        if (heldKeys.has('a')) dTheta += orbit; // head turns toward screen-left
+        if (heldKeys.has('d')) dTheta -= orbit; // head turns toward screen-right
+        if (heldKeys.has('w')) dPhi -= orbit; // view from higher up
+        if (heldKeys.has('s')) dPhi += orbit; // view from lower down
+        if (heldKeys.has('q')) dRoll -= roll; // image rotates counter-clockwise
+        if (heldKeys.has('e')) dRoll += roll; // image rotates clockwise
+
+        animGoal = null;
+        if (dTheta !== 0 || dPhi !== 0) {
+          orbitOffset.copy(camera.position).sub(controls.target);
+          orbitSpherical.setFromVector3(orbitOffset);
+          orbitSpherical.theta += dTheta;
+          orbitSpherical.phi = clamp(orbitSpherical.phi + dPhi, 0.02, Math.PI - 0.02);
+          orbitOffset.setFromSpherical(orbitSpherical);
+          camera.position.copy(controls.target).add(orbitOffset);
+          camera.lookAt(controls.target);
+          controls.update();
+        }
+        if (dRoll !== 0) {
+          viewRoll += dRoll;
+          if (viewRoll > Math.PI) viewRoll -= Math.PI * 2;
+          if (viewRoll < -Math.PI) viewRoll += Math.PI * 2;
+        }
+        requestRender();
+        keyLoopId = requestAnimationFrame(keyLoop);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !TYPING_INPUT_TYPES.has(t.type)))) return;
+        const k = e.key.toLowerCase();
+        if (!VIEW_KEYS.has(k)) return;
+        e.preventDefault();
+        heldKeys.add(k);
+        if (!keyLoopId) {
+          lastKeyTime = performance.now();
+          keyLoopId = requestAnimationFrame(keyLoop);
+        }
+      });
+      window.addEventListener('keyup', (e) => heldKeys.delete(e.key.toLowerCase()));
+      window.addEventListener('blur', () => heldKeys.clear());
+
+      // Anaglyph controls
+      const btnAnaOn = document.getElementById('btn-ana-on');
+      const btnAnaOff = document.getElementById('btn-ana-off');
+      const btnAnaColor = document.getElementById('btn-ana-color');
+      const btnAnaMono = document.getElementById('btn-ana-mono');
+      const anaSettings = document.getElementById('ana-settings');
+      const anaSepSlider = document.getElementById('slider-ana-sep');
+      const anaSepVal = document.getElementById('val-ana-sep');
+      const anaColorLeft = document.getElementById('ana-color-left');
+      const anaColorRight = document.getElementById('ana-color-right');
+      const anaPresetButtons = Array.from(document.querySelectorAll('[data-ana-preset]'));
+
+      function syncAnaglyphUI() {
+        btnAnaOn.setAttribute('aria-pressed', String(anaglyph.enabled));
+        btnAnaOff.setAttribute('aria-pressed', String(!anaglyph.enabled));
+        btnAnaColor.setAttribute('aria-pressed', String(!anaglyph.mono));
+        btnAnaMono.setAttribute('aria-pressed', String(anaglyph.mono));
+        anaSettings.hidden = !anaglyph.enabled;
+        anaSepSlider.value = String(Math.round(anaglyph.separation * 100));
+        anaSepVal.textContent = anaglyph.separation.toFixed(2);
+        anaColorLeft.value = anaglyph.leftColor;
+        anaColorRight.value = anaglyph.rightColor;
+        anaPresetButtons.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-ana-preset') === anaglyph.preset));
+        anaMat.uniforms.cL.value.set(anaglyph.leftColor);
+        anaMat.uniforms.cR.value.set(anaglyph.rightColor);
+        anaMat.uniforms.uMono.value = anaglyph.mono ? 1.0 : 0.0;
+        requestRender();
+      }
+
+      btnAnaOn.addEventListener('click', () => {
+        anaglyph.enabled = true;
+        syncAnaglyphUI();
+      });
+      btnAnaOff.addEventListener('click', () => {
+        anaglyph.enabled = false;
+        syncAnaglyphUI();
+      });
+      btnAnaColor.addEventListener('click', () => {
+        anaglyph.mono = false;
+        syncAnaglyphUI();
+      });
+      btnAnaMono.addEventListener('click', () => {
+        anaglyph.mono = true;
+        syncAnaglyphUI();
+      });
+      anaSepSlider.addEventListener('input', () => {
+        anaglyph.separation = Number(anaSepSlider.value) / 100;
+        syncAnaglyphUI();
+      });
+      anaPresetButtons.forEach((b) => {
+        b.addEventListener('click', () => {
+          const key = b.getAttribute('data-ana-preset');
+          anaglyph.preset = key;
+          anaglyph.leftColor = ANAGLYPH_PRESETS[key].left;
+          anaglyph.rightColor = ANAGLYPH_PRESETS[key].right;
+          syncAnaglyphUI();
+        });
+      });
+      anaColorLeft.addEventListener('input', () => {
+        anaglyph.leftColor = anaColorLeft.value;
+        anaglyph.preset = 'custom';
+        syncAnaglyphUI();
+      });
+      anaColorRight.addEventListener('input', () => {
+        anaglyph.rightColor = anaColorRight.value;
+        anaglyph.preset = 'custom';
+        syncAnaglyphUI();
+      });
+
+      // Lighting controls
+      const btnQuickLight = document.getElementById('btn-quick-light');
+      const btnLightOn = document.getElementById('btn-light-on');
+      const btnLightOff = document.getElementById('btn-light-off');
+      const btnGuideToggle = document.getElementById('btn-guide-toggle');
+      const sliderAz = document.getElementById('slider-light-az');
+      const sliderEl = document.getElementById('slider-light-el');
+      const sliderContrast = document.getElementById('slider-shadow-contrast');
+      const valAz = document.getElementById('val-light-az');
+      const valEl = document.getElementById('val-light-el');
+      const valContrast = document.getElementById('val-shadow-contrast');
+      const lightingSliderItems = Array.from(document.querySelectorAll('#lighting-sliders .slider-item'));
+
+      function syncLightingUI() {
+        const on = state.lightingEnabled;
+        sharedUniforms.uLightingEnabled.value = on ? 1.0 : 0.0;
+        sharedUniforms.uShadowContrast.value = state.shadowContrast;
+        spotLight.visible = on;
+
+        btnQuickLight.setAttribute('aria-pressed', String(on));
+        btnLightOn.setAttribute('aria-pressed', String(on));
+        btnLightOff.setAttribute('aria-pressed', String(!on));
+        btnGuideToggle.setAttribute('aria-pressed', String(state.lightGuideVisible));
+        btnGuideToggle.textContent = state.lightGuideVisible ? 'Shown' : 'Hidden';
+
+        sliderAz.value = String(state.lightAzimuthDeg);
+        sliderEl.value = String(state.lightElevationDeg);
+        sliderContrast.value = String(Math.round(state.shadowContrast * 100));
+        valAz.textContent = `${state.lightAzimuthDeg}°`;
+        valEl.textContent = `${state.lightElevationDeg}°`;
+        valContrast.textContent = `${Math.round(state.shadowContrast * 100)}%`;
+
+        lightingSliderItems.forEach((item) => {
+          item.classList.toggle('is-disabled', !on);
+          const inp = item.querySelector('input');
+          if (inp) inp.disabled = !on;
+        });
+
+        updateSpotLightTransform();
+        document.body.dataset.lighting = on ? 'cel' : 'unlit';
+        requestRender();
+      }
+
+      btnQuickLight.addEventListener('click', () => {
+        state.lightingEnabled = !state.lightingEnabled;
+        syncLightingUI();
+      });
+      btnLightOn.addEventListener('click', () => {
+        state.lightingEnabled = true;
+        syncLightingUI();
+      });
+      btnLightOff.addEventListener('click', () => {
+        state.lightingEnabled = false;
+        syncLightingUI();
+      });
+      btnGuideToggle.addEventListener('click', () => {
+        state.lightGuideVisible = !state.lightGuideVisible;
+        syncLightingUI();
+      });
+      sliderAz.addEventListener('input', () => {
+        state.lightAzimuthDeg = Number(sliderAz.value);
+        syncLightingUI();
+      });
+      sliderEl.addEventListener('input', () => {
+        state.lightElevationDeg = Number(sliderEl.value);
+        syncLightingUI();
+      });
+      sliderContrast.addEventListener('input', () => {
+        state.shadowContrast = Number(sliderContrast.value) / 100;
+        syncLightingUI();
+      });
+      document.getElementById('btn-reset-light').addEventListener('click', () => {
+        state.lightingEnabled = true;
+        state.lightAzimuthDeg = 38;
+        state.lightElevationDeg = 42;
+        state.shadowContrast = 0.62;
+        state.lightGuideVisible = true;
+        syncLightingUI();
+      });
+
+      // Anatomy & surface controls
+      const btnQuickNeck = document.getElementById('btn-quick-neck');
+      const btnNeckOn = document.getElementById('btn-neck-on');
+      const btnNeckOff = document.getElementById('btn-neck-off');
+      const btnSurfacePlanes = document.getElementById('btn-surface-planes');
+      const btnSurfaceClay = document.getElementById('btn-surface-clay');
+      const btnOutlineOn = document.getElementById('btn-outline-on');
+      const btnOutlineOff = document.getElementById('btn-outline-off');
+      const btnEarAoOn = document.getElementById('btn-ear-ao-on');
+      const btnEarAoOff = document.getElementById('btn-ear-ao-off');
+
+      function syncAnatomyUI(reframe = false) {
+        neckGroup.visible = state.showNeck;
+        btnQuickNeck.setAttribute('aria-pressed', String(state.showNeck));
+        btnNeckOn.setAttribute('aria-pressed', String(state.showNeck));
+        btnNeckOff.setAttribute('aria-pressed', String(!state.showNeck));
+
+        const isClay = state.surfaceMode === 'clay';
+        sharedUniforms.uSurfaceMode.value = isClay ? 1.0 : 0.0;
+        scene.background.set(isClay ? '#ecece8' : '#f7f7f5');
+        btnSurfacePlanes.setAttribute('aria-pressed', String(!isClay));
+        btnSurfaceClay.setAttribute('aria-pressed', String(isClay));
+
+        headOutline.visible = state.outlineEnabled;
+        leftEarOutline.visible = state.outlineEnabled;
+        rightEarOutline.visible = state.outlineEnabled;
+        neckOutline.visible = state.outlineEnabled;
+        btnOutlineOn.setAttribute('aria-pressed', String(state.outlineEnabled));
+        btnOutlineOff.setAttribute('aria-pressed', String(!state.outlineEnabled));
+
+        sharedUniforms.uEarAoEnabled.value = state.earAoEnabled ? 1.0 : 0.0;
+        btnEarAoOn.setAttribute('aria-pressed', String(state.earAoEnabled));
+        btnEarAoOff.setAttribute('aria-pressed', String(!state.earAoEnabled));
+
+        document.body.dataset.neck = state.showNeck ? 'on' : 'off';
+        document.body.dataset.surface = state.surfaceMode;
+        updateSpotLightTransform();
+        if (reframe) goToPreset(state.activePreset, false, true);
+        else requestRender();
+      }
+
+      btnQuickNeck.addEventListener('click', () => {
+        state.showNeck = !state.showNeck;
+        syncAnatomyUI(true);
+      });
+      btnNeckOn.addEventListener('click', () => {
+        state.showNeck = true;
+        syncAnatomyUI(true);
+      });
+      btnNeckOff.addEventListener('click', () => {
+        state.showNeck = false;
+        syncAnatomyUI(true);
+      });
+      btnSurfacePlanes.addEventListener('click', () => {
+        state.surfaceMode = 'planes';
+        syncAnatomyUI(false);
+      });
+      btnSurfaceClay.addEventListener('click', () => {
+        state.surfaceMode = 'clay';
+        syncAnatomyUI(false);
+      });
+      btnOutlineOn.addEventListener('click', () => {
+        state.outlineEnabled = true;
+        syncAnatomyUI(false);
+      });
+      btnOutlineOff.addEventListener('click', () => {
+        state.outlineEnabled = false;
+        syncAnatomyUI(false);
+      });
+      btnEarAoOn.addEventListener('click', () => {
+        state.earAoEnabled = true;
+        syncAnatomyUI(false);
+      });
+      btnEarAoOff.addEventListener('click', () => {
+        state.earAoEnabled = false;
+        syncAnatomyUI(false);
+      });
+
+      // Head Ratio sliders
+      const ratioInputs = Array.from(document.querySelectorAll('input[data-ratio]'));
+      function syncRatioUI() {
+        ratioInputs.forEach((inp) => {
+          const key = inp.getAttribute('data-ratio');
+          const raw = key === 'earScale'
+            ? Math.round(state.ratios.earScale * 100)
+            : Math.round(state.ratios[key] * 100);
+          inp.value = String(raw);
+          const valEl = document.getElementById(`val-${key}`);
+          if (valEl) {
+            if (key === 'earScale') valEl.textContent = `${raw}%`;
+            else if (key === 'earX' || key === 'earY' || key === 'earZ') valEl.textContent = `${raw > 0 ? '+' : ''}${raw}`;
+            else valEl.textContent = `${raw > 0 ? '+' : ''}${raw}%`;
+          }
+        });
+      }
+
+      ratioInputs.forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const key = inp.getAttribute('data-ratio');
+          const v = Number(inp.value) / 100;
+          state.ratios[key] = v;
+          syncRatioUI();
+          applyRatioDeformations();
+        });
+      });
+
+      document.getElementById('btn-reset-ratios').addEventListener('click', () => {
+        state.ratios = {
+          craniumWidth: 0,
+          craniumHeight: 0,
+          faceLength: 0,
+          jawTaper: 0,
+          chinLength: 0,
+          noseProjection: 0,
+          earScale: EAR_DEFAULTS.scale,
+          earX: EAR_DEFAULTS.offsetX,
+          earY: EAR_DEFAULTS.offsetY,
+          earZ: EAR_DEFAULTS.offsetZ,
+        };
+        syncRatioUI();
+        applyRatioDeformations();
+      });
+
+      // Programmatic calibration & inspection hook for automated projection verification
+      window.__HEAD_VIEWER__ = {
+        setReferenceCamera(azimuthDeg, fovDeg = 12.785, dist = 25.0) {
+          animGoal = null;
+          viewRoll = 0;
+          camera.fov = fovDeg;
+          camera.updateProjectionMatrix();
+          setCameraSpherical(azimuthDeg, 0, dist, 0.0);
+          renderOnce();
+        },
+        restoreViewerCamera() {
+          camera.fov = 34;
+          camera.updateProjectionMatrix();
+          goToPreset(state.activePreset, true);
+        },
+        setOptions(opts) {
+          if (typeof opts.showNeck === 'boolean') state.showNeck = opts.showNeck;
+          if (typeof opts.lightingEnabled === 'boolean') state.lightingEnabled = opts.lightingEnabled;
+          if (typeof opts.lightGuideVisible === 'boolean') state.lightGuideVisible = opts.lightGuideVisible;
+          if (typeof opts.outlineEnabled === 'boolean') state.outlineEnabled = opts.outlineEnabled;
+          if (typeof opts.surfaceMode === 'string') state.surfaceMode = opts.surfaceMode;
+          syncLightingUI();
+          syncAnatomyUI(false);
+          renderOnce();
+        },
+        getState() {
+          return JSON.parse(JSON.stringify(state));
+        },
+      };
+
+      // Initialize default view
+      syncRatioUI();
+      syncLightingUI();
+      syncAnatomyUI(false);
+      syncAnaglyphUI();
+      goToPreset('threeQuarterL', true);
+      renderOnce();
+      document.body.dataset.state = 'ready';
+    </script>
+  </body>
+</html>
