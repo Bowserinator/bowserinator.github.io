@@ -30,6 +30,8 @@
                 font-size: 13px; color: #666; letter-spacing: .08em; line-height: 1.1; }
   .corner { position: fixed; top: 12px; z-index: 5; display: flex; align-items: center; gap: 8px;
             font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; font-size: 11px; letter-spacing: .08em; color: #666; }
+  .corner.left { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .corner .row { display: flex; align-items: center; gap: 8px; }
   .corner input { width: clamp(90px, 22vw, 180px); height: 10px; margin: 0; accent-color: #666; cursor: pointer; }
   .corner a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .corner a:hover { color: #000; }
@@ -58,6 +60,7 @@
   #midiModal .actions { display: flex; gap: 8px; margin-top: 10px; }
   #midiModal .actions button { margin: 0; text-align: center; }
   #midiModal .actions button:disabled { opacity: .45; cursor: default; }
+  #midiModal .card button.toggle-all { text-align: center; margin-bottom: 8px; }
   #loader { position: fixed; inset: 0; z-index: 20; background: #fcfbf8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
             font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; font-size: 13px; letter-spacing: .08em; color: #666; }
   #loader.done { display: none; }
@@ -72,7 +75,7 @@
 </header>
 <div id="stage"><canvas id="c"></canvas></div>
 <div id="midiModal"><div class="card"><h2>Pick tracks</h2><div id="midiTracks"></div></div></div>
-<div class="corner" style="left: 12px"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume"></div>
+<div class="corner left" style="left: 12px"><div class="row"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume"></div><a id="meowsLink"></a></div>
 <div class="corner" style="right: 12px"><a id="modeLink"></a></div>
 
 <script src="https://colxi.info/midi-parser-js/src/main.js"></script>
@@ -123,7 +126,9 @@ const PITCH_SCALE = 0.98;       // size multiplier per step (higher pitch = smal
 const PITCH_SCALE_SPAN = 9;     // number of steps from the lowest to the highest cat
 
 // Keys
-const FULL = new URLSearchParams(location.search).has("full");   // full 88-key piano
+const PARAMS = new URLSearchParams(location.search);
+const FULL = PARAMS.has("full");       // full 88-key piano
+const NEW_MEOWS = PARAMS.has("newmeows");
 const CAT_ROWS = FULL ? 4 : 1;                  // cats are laid out in this many rows
 const CAT_ROW_PITCH_RATIO = 0.9;                // vertical distance between rows, as multiple of cat height
 const FULL_CAT_GAP_RATIO = 0.08;                // CAT_GAP_RATIO for the full piano
@@ -138,8 +143,32 @@ const KEY_COLOR = "#fafafa", KEY_PRESSED_COLOR = "#ffd9c2", KEY_OUTLINE = "#222"
 
 // Meow sound (pitch-shifted per note at load; falls back to a synth tone if unavailable)
 const MEOW_FILE = "meow.mp3";    // in IMG_DIR
+const MEOW_BASE_FREQ = 870;      // measured pitch of meow.mp3 (calibrate_meow.py updates this)
 const SHIFT_LIB = "https://esm.sh/@audio/shift@1.4.0";
-const MEOW_BASE_FREQ = 870;      // measured pitch of the recording (tools/calibrate_meow.py updates this)
+const MEOW_SAMPLES = [
+  { file: "meow1.mp3", freq: 556 },
+  { file: "meow2.mp3", freq: 605 },
+  { file: "meow3.mp3", freq: 615 },
+  { file: "meow4.mp3", freq: 648 },
+  { file: "meow5.mp3", freq: 650 },
+  { file: "meow6.mp3", freq: 661 },
+  { file: "meow7.mp3", freq: 703 },
+  { file: "meow8.mp3", freq: 710 },
+  { file: "meow9.mp3", freq: 722 },
+  { file: "meow10.mp3", freq: 724 },
+  { file: "meow11.mp3", freq: 752 },
+  { file: "meow12.mp3", freq: 761 },
+  { file: "meow13.mp3", freq: 768 },
+  { file: "meow14.mp3", freq: 770 },
+  { file: "meow15.mp3", freq: 771 },
+  { file: "meow16.mp3", freq: 776 },
+  { file: "meow17.mp3", freq: 777 },
+  { file: "meow18.mp3", freq: 787 },
+  { file: "meow19.mp3", freq: 801 },
+  { file: "meow20.mp3", freq: 838 },
+];
+const MEOW_SEED = 1337;          // seed for deterministic key-to-sample assignment
+const MEOW_SPREAD = 0.18;        // pitch-bias spread (0 = strict pitch order, larger = more random)
 const MEOW_OCTAVE_SHIFT = 1;     // notes sound this many octaves above their name
 const MEOW_VOLUME = 0.45;      // default volume (slider starts here)
 
@@ -209,8 +238,16 @@ document.getElementById("title").addEventListener("click", e => {
   e.preventDefault(); window.open(e.currentTarget.href, "_blank", "noopener,noreferrer");
 });
 
+function toggledUrl(key, active) {
+  const p = new URLSearchParams(location.search);
+  if (active) p.delete(key); else p.set(key, "");
+  const q = p.toString().replace(/=(?=&|$)/g, "");
+  return q ? "?" + q : "?";
+}
 const modeLink = document.getElementById("modeLink");
-modeLink.textContent = FULL ? "Mini piano" : "Full piano"; modeLink.href = FULL ? "?" : "?full";
+modeLink.textContent = FULL ? "Mini piano" : "Full piano"; modeLink.href = toggledUrl("full", FULL);
+const meowsLink = document.getElementById("meowsLink");
+meowsLink.textContent = NEW_MEOWS ? "Original meow" : "New meows"; meowsLink.href = toggledUrl("newmeows", NEW_MEOWS);
 
 function loadImages(onEach) {
   return Promise.all(Object.entries(IMAGES).map(([k, f]) => new Promise(res => {
@@ -300,16 +337,73 @@ const volSlider = document.getElementById("vol");
 volSlider.value = volume; volSlider.addEventListener("input", () => { volume = +volSlider.value; });
 try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
 const tick = () => new Promise(r => setTimeout(r));
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function pickMeowSamples() {
+  const rng = makeRng(MEOW_SEED);
+  const n = MEOW_SAMPLES.length;
+  return keys.map((_, i) => {
+    const u = keys.length > 1 ? i / (keys.length - 1) : 0.5;
+    if (MEOW_SPREAD <= 0 || n <= 1) return Math.round(u * (n - 1));
+    const dists = MEOW_SAMPLES.map((__, j) => {
+      const d = (j / (n - 1) - u) / MEOW_SPREAD;
+      return 0.5 * d * d;
+    });
+    const minD = Math.min(...dists);
+    const weights = dists.map(v => Math.exp(minD - v));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = rng() * total;
+    for (let j = 0; j < n - 1; j++) {
+      r -= weights[j];
+      if (r <= 0) return j;
+    }
+    return n - 1;
+  });
+}
 async function loadMeows(onNote) {
-  const buf = await actx.decodeAudioData(await (await fetch(IMG_DIR + MEOW_FILE)).arrayBuffer());
   const { transient } = await import(SHIFT_LIB);
-  const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+  if (!NEW_MEOWS) {
+    const buf = await actx.decodeAudioData(await (await fetch(IMG_DIR + MEOW_FILE)).arrayBuffer());
+    const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+    for (let i = 0; i < keys.length; i++) {
+      onNote(i);
+      await tick();
+      try {
+        const out = transient(chans, { semitones: 12 * Math.log2(keys[i].freq * 2 ** MEOW_OCTAVE_SHIFT / MEOW_BASE_FREQ) });
+        const nb = actx.createBuffer(out.length, out[0].length, buf.sampleRate);
+        out.forEach((ch, c) => nb.copyToChannel(ch, c));
+        meowBufs[i] = nb;
+      } catch (e) {}
+    }
+    return;
+  }
+  if (!MEOW_SAMPLES.length) return;
+  const assigned = pickMeowSamples();
+  const decoded = new Map();
+  await Promise.all([...new Set(assigned)].map(async idx => {
+    try {
+      const buf = await actx.decodeAudioData(await (await fetch(IMG_DIR + MEOW_SAMPLES[idx].file)).arrayBuffer());
+      decoded.set(idx, {
+        rate: buf.sampleRate,
+        chans: Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)),
+      });
+    } catch (e) {}
+  }));
   for (let i = 0; i < keys.length; i++) {
     onNote(i);
     await tick();
+    const idx = assigned[i], src = decoded.get(idx);
+    if (!src) continue;
     try {
-      const out = transient(chans, { semitones: 12 * Math.log2(keys[i].freq * 2 ** MEOW_OCTAVE_SHIFT / MEOW_BASE_FREQ) });
-      const nb = actx.createBuffer(out.length, out[0].length, buf.sampleRate);
+      const out = transient(src.chans, { semitones: 12 * Math.log2(keys[i].freq * 2 ** MEOW_OCTAVE_SHIFT / MEOW_SAMPLES[idx].freq) });
+      const nb = actx.createBuffer(out.length, out[0].length, src.rate);
       out.forEach((ch, c) => nb.copyToChannel(ch, c));
       meowBufs[i] = nb;
     } catch (e) {}
@@ -695,14 +789,26 @@ function pickTrack(midi) {
   if (!list.length) { alert("No notes found in that MIDI file."); return; }
   if (list.length === 1) { startSong(midi, [list[0].i]); return; }
   midiTracks.innerHTML = "";
+  const toggleAll = document.createElement("button"); toggleAll.type = "button"; toggleAll.className = "toggle-all";
+  midiTracks.appendChild(toggleAll);
   const boxes = list.map(t => {
     const l = document.createElement("label"), cb = document.createElement("input"); l.className = "trk"; cb.type = "checkbox";
     l.append(cb, t.name + "  (" + t.n + " notes)"); midiTracks.appendChild(l); return { cb, i: t.i };
   });
   const row = document.createElement("div"); row.className = "actions"; midiTracks.appendChild(row);
   const button = text => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; row.appendChild(b); return b; };
-  const cancel = button("Cancel"), play = button("Play"); play.disabled = true;
-  boxes.forEach(b => { b.cb.onchange = () => { play.disabled = !boxes.some(x => x.cb.checked); }; });
+  const cancel = button("Cancel"), play = button("Play");
+  const syncTracks = () => {
+    toggleAll.textContent = boxes.every(x => x.cb.checked) ? "Deselect all" : "Select all";
+    play.disabled = !boxes.some(x => x.cb.checked);
+  };
+  toggleAll.onclick = () => {
+    const next = !boxes.every(x => x.cb.checked);
+    boxes.forEach(x => { x.cb.checked = next; });
+    syncTracks();
+  };
+  boxes.forEach(b => { b.cb.onchange = syncTracks; });
+  syncTracks();
   cancel.onclick = () => midiModal.classList.remove("open");
   play.onclick = () => { midiModal.classList.remove("open"); startSong(midi, boxes.filter(b => b.cb.checked).map(b => b.i)); };
   midiModal.classList.add("open");

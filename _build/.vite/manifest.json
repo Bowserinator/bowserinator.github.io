@@ -666,7 +666,7 @@
     ]
   },
   "src/routes/apps.jsx?pick=default&pick=$css": {
-    "file": "assets/apps-TQc04S5N.js",
+    "file": "assets/apps-CyIFQVHY.js",
     "name": "apps",
     "src": "src/routes/apps.jsx?pick=default&pick=$css",
     "isEntry": true,
@@ -695,7 +695,7 @@
     ]
   },
   "src/routes/blog/[slug].jsx?pick=default&pick=$css": {
-    "file": "assets/_slug_-CwJN-QOg.js",
+    "file": "assets/_slug_-CpxAFg6Y.js",
     "name": "_slug_",
     "src": "src/routes/blog/[slug].jsx?pick=default&pick=$css",
     "isEntry": true,
@@ -708,7 +708,7 @@
       "_PageTitle-CXcdQ-J2.js"
     ],
     "css": [
-      "assets/_slug_-CHM_ntlE.css"
+      "assets/_slug_-C7tRDhbI.css"
     ]
   },
   "src/routes/blog/index.jsx?pick=default&pick=$css": {
@@ -771,7 +771,7 @@
     ]
   },
   "virtual:$vinxi/handler/client": {
-    "file": "assets/client-CJbNbGC2.js",
+    "file": "assets/client-DqQRthLN.js",
     "name": "client",
     "src": "virtual:$vinxi/handler/client",
     "isEntry": true,
