@@ -25,7 +25,7 @@
   body { display: flex; flex-direction: column; }
   header { text-align: center; padding: 14px 0 0; flex: none; }
   header a { color: #000; text-decoration: none; font-family: "Tangerine", "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive;
-             font-weight: 700; font-size: clamp(48px, 10vw, 96px); letter-spacing: .02em; line-height: 1; }
+             font-weight: 700; font-size: clamp(48px, 8vw, 96px); letter-spacing: .02em; line-height: 1; }
   header .sub { margin: 6px 0 0; font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif;
                 font-size: 13px; color: #666; letter-spacing: .08em; line-height: 1.1; }
   .corner { position: fixed; top: 12px; z-index: 5; display: flex; align-items: center; gap: 8px;
@@ -40,9 +40,11 @@
   header .sub button:hover { color: #000; }
   #midiModal { position: fixed; inset: 0; background: rgba(252,251,248,.85); display: none; align-items: center; justify-content: center; z-index: 10; }
   #midiModal.open { display: flex; }
-  #midiModal .card { background: #fff; border: 1px solid #bbb; box-shadow: 0 8px 30px rgba(0,0,0,.15); padding: 18px 20px; max-height: 70vh; overflow: auto; min-width: 280px; max-width: 90vw;
+  #midiModal .card { display: flex; flex-direction: column; background: #fff; border: 1px solid #bbb; box-shadow: 0 8px 30px rgba(0,0,0,.15); padding: 18px 20px; max-height: 70vh; overflow: hidden; min-width: 280px; max-width: 90vw;
                      font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; }
-  #midiModal h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: .06em; }
+  #midiModal h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: .06em; flex: none; }
+  #midiTracks { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #midiModal .trk-list { flex: 1; min-height: 0; overflow-y: auto; }
   #midiModal .card button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; padding: 7px 10px; margin: 4px 0; background: #f4f4f2; border: 1px solid #ccc; cursor: pointer; }
   #midiModal .card button:hover { background: #eaeae7; }
   #stage { flex: 1; min-height: 0; position: relative; }
@@ -57,10 +59,10 @@
   #midiModal .trk { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 7px 10px; margin: 4px 0; background: #f4f4f2; border: 1px solid #ccc; cursor: pointer; }
   #midiModal .trk:hover { background: #eaeae7; }
   #midiModal .trk input { margin: 0; accent-color: #666; }
-  #midiModal .actions { display: flex; gap: 8px; margin-top: 10px; }
+  #midiModal .actions { display: flex; gap: 8px; margin-top: 10px; flex: none; }
   #midiModal .actions button { margin: 0; text-align: center; }
   #midiModal .actions button:disabled { opacity: .45; cursor: default; }
-  #midiModal .card button.toggle-all { text-align: center; margin-bottom: 8px; }
+  #midiModal .card button.toggle-all { text-align: center; margin-bottom: 8px; flex: none; }
   #loader { position: fixed; inset: 0; z-index: 20; background: #fcfbf8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
             font-family: "Cinzel Decorative", "Palatino Linotype", Palatino, Georgia, serif; font-size: 13px; letter-spacing: .08em; color: #666; }
   #loader.done { display: none; }
@@ -71,7 +73,7 @@
 <body>
 <div id="loader"><div class="bar"><i id="loadBar"></i></div><div id="loadMsg">Loading images...</div></div>
 <header><a id="title" href="https://en.wikipedia.org/wiki/Cat_organ" target="_blank" rel="noopener noreferrer">Cat Organ</a>
-  <p class="sub">By Bowserinator <span aria-hidden="true">&middot;</span> <button id="midiBtn" type="button">Upload Midi</button><input id="midiFile" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden></p>
+  <p class="sub">By Bowserinator <span aria-hidden="true">&middot;</span> <button id="midiBtn" type="button">Upload Midi</button><span id="midiPauseSep" aria-hidden="true" hidden> &middot; </span><button id="midiPauseBtn" type="button" hidden>Pause Midi</button><input id="midiFile" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden></p>
 </header>
 <div id="stage"><canvas id="c"></canvas></div>
 <div id="midiModal"><div class="card"><h2>Pick tracks</h2><div id="midiTracks"></div></div></div>
@@ -171,6 +173,9 @@ const MEOW_SEED = 1337;          // seed for deterministic key-to-sample assignm
 const MEOW_SPREAD = 0.18;        // pitch-bias spread (0 = strict pitch order, larger = more random)
 const MEOW_OCTAVE_SHIFT = 1;     // notes sound this many octaves above their name
 const MEOW_VOLUME = 0.45;      // default volume (slider starts here)
+const SHORT_NOTE_S = 0.8;      // notes shorter than this fade out quadratically after release
+const SHORT_NOTE_FADE_S = 1;
+const SHORT_NOTE_EXPONENT = 1.5;
 
 // MIDI playback
 const MIDI_KEY_HOLD_MS = 160;    // how long each key stays down per MIDI note
@@ -233,8 +238,15 @@ const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
 const imgs = {};
 let W = 0, H = 0, L = {}, DPR = 1;
 
+const titleEl = document.getElementById("title");
+if (Math.random() < 0.01) {
+  const words = ["Nexus", "Array", "Matrix"];
+  const alt = "Cami Torture " + words[Math.floor(Math.random() * words.length)];
+  titleEl.textContent = alt;
+  document.title = alt;
+}
 // make sure the title opens in a new tab even inside sandboxed frames
-document.getElementById("title").addEventListener("click", e => {
+titleEl.addEventListener("click", e => {
   e.preventDefault(); window.open(e.currentTarget.href, "_blank", "noopener,noreferrer");
 });
 
@@ -274,6 +286,42 @@ function scaled(im, s) {
   scaledCache.set(im, { s, r }); return r;
 }
 
+function eyeWhites(pose, base) {
+  if (pose._whites) return pose._whites;
+  const w = base.naturalWidth, h = base.naturalHeight;
+  const tmp = document.createElement("canvas"); tmp.width = w; tmp.height = h;
+  const g = tmp.getContext("2d"); g.drawImage(base, 0, 0);
+  const data = g.getImageData(0, 0, w, h).data, seen = new Uint8Array(w * h), q = [];
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (const [hx, hy] of pose.holes) {
+    const sx = Math.round(hx), sy = Math.round(hy), si = sy * w + sx;
+    if (sx >= 0 && sx < w && sy >= 0 && sy < h && !seen[si] && data[si * 4 + 3] < 250) { seen[si] = 1; q.push(si); }
+  }
+  for (let head = 0; head < q.length; head++) {
+    const idx = q[head], x = idx % w, y = (idx - x) / w;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    const nbs = [x > 0 ? idx - 1 : -1, x + 1 < w ? idx + 1 : -1, y > 0 ? idx - w : -1, y + 1 < h ? idx + w : -1];
+    for (const ni of nbs) if (ni >= 0 && !seen[ni] && data[ni * 4 + 3] < 250) { seen[ni] = 1; q.push(ni); }
+  }
+  if (maxX < minX) return (pose._whites = { c: null });
+  const pad = 2, x0 = Math.max(0, minX - pad), y0 = Math.max(0, minY - pad);
+  const ew = Math.min(w - 1, maxX + pad) - x0 + 1, eh = Math.min(h - 1, maxY + pad) - y0 + 1;
+  const c = document.createElement("canvas"); c.width = ew; c.height = eh;
+  const cg = c.getContext("2d"), img = cg.createImageData(ew, eh), out = img.data;
+  for (const idx of q) {
+    const x = idx % w, y = (idx - x) / w;
+    for (let dy = -pad; dy <= pad; dy++) for (let dx = -pad; dx <= pad; dx++) {
+      const px = x + dx - x0, py = y + dy - y0;
+      if (px >= 0 && px < ew && py >= 0 && py < eh) {
+        const o = (py * ew + px) * 4;
+        out[o] = out[o + 1] = out[o + 2] = out[o + 3] = 255;
+      }
+    }
+  }
+  cg.putImageData(img, 0, 0);
+  return (pose._whites = { c, x: x0, y: y0, w: ew, h: eh });
+}
 function setShadow(blur, oy, color = SHADOW_COLOR) {
   if (!CAT_SHADOWS) { ctx.shadowColor = "transparent"; ctx.shadowBlur = ctx.shadowOffsetX = ctx.shadowOffsetY = 0; return; }
   ctx.shadowColor = color; ctx.shadowBlur = blur * DPR; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = oy * DPR;
@@ -292,8 +340,10 @@ function drawPose(ctx, name, x, bottomY, height, look, alpha) {
     ctx.drawImage(bs.c, left - OFF, top, w, height);
   }
   ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
-  // 2) eyes, then 3) base without any shadow
+  // 2) eye whites and eyes, then 3) base without any shadow
   if (pose.eyes && ok(imgs[pose.eyes])) {
+    const ew = eyeWhites(pose, base);
+    if (ew.c) ctx.drawImage(ew.c, left + ew.x * k, top + ew.y * k, ew.w * k, ew.h * k);
     const es = scaled(imgs[pose.eyes], k * pose.eyeScale * DPR);
     pose.holes.forEach(([hx, hy], i) => {
       const s = pose.src[i], dw = s.w * pose.eyeScale * k, dh = s.h * pose.eyeScale * k;
@@ -409,30 +459,47 @@ async function loadMeows(onNote) {
     } catch (e) {}
   }
 }
-function playNote(k) {
+function fadeOutVoice(v) {
+  try {
+    const elapsed = actx.currentTime - v.start;
+    if (elapsed >= SHORT_NOTE_S) { v.src.loop = false; return; }
+    if (v.gain <= 0) { v.src.stop(); return; }
+    const steps = 32, curve = new Float32Array(steps);
+    for (let i = 0; i < steps; i++) curve[i] = v.gain * (1 - i / (steps - 1)) ** SHORT_NOTE_EXPONENT;
+    const t = actx.currentTime;
+    v.g.gain.cancelScheduledValues(t);
+    v.g.gain.setValueCurveAtTime(curve, t, SHORT_NOTE_FADE_S);
+    v.src.stop(t + SHORT_NOTE_FADE_S + 0.01);
+  } catch (e) {
+    try { v.src.loop = false; } catch (_) {}
+  }
+}
+function playNote(k, gain = 1) {
   try {
     if (actx && actx.state === "suspended") actx.resume();
     if (actx && meowBufs[k.i]) {
-      const src = actx.createBufferSource(), g = actx.createGain();
-      src.buffer = meowBufs[k.i]; g.gain.value = volume;
-      src.loop = true; src.connect(g); g.connect(actx.destination); src.start(); return src;
+      const src = actx.createBufferSource(), g = actx.createGain(), lv = volume * gain;
+      src.buffer = meowBufs[k.i]; g.gain.value = lv;
+      src.loop = true; src.connect(g); g.connect(actx.destination); src.start();
+      return { src, g, gain: lv, start: actx.currentTime };
     }
   } catch (e) {}
-  synth(k.freq);
+  synth(k.freq, gain);
   return null;
 }
-function synth(freq) {                                   // last-resort fallback tone
+function synth(freq, gain = 1) {                         // last-resort fallback tone
+  if (volume * gain <= 0) return;
   try {
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
     o.type = "triangle"; o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * volume, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * volume * gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
     o.start(t); o.stop(t + 1.25);
   } catch (e) {}
 }
-function setKey(k, down) {
+function setKey(k, down, gain = 1) {
   if (k.down === down) return; k.down = down;
-  if (down) k.voice = playNote(k);
-  else { if (k.voice) k.voice.loop = false; k.voice = null; cats[k.i].lastUp = performance.now(); }
+  if (down) k.voice = playNote(k, gain);
+  else { if (k.voice) fadeOutVoice(k.voice); k.voice = null; cats[k.i].lastUp = performance.now(); }
 }
 const KEY_PAD = 12;
 let keySprites = null;
@@ -732,10 +799,28 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 /* ---- MIDI upload & playback ---- */
-const midiBtn = document.getElementById("midiBtn"), midiFile = document.getElementById("midiFile");
+const midiBtn = document.getElementById("midiBtn"), midiPauseBtn = document.getElementById("midiPauseBtn"), midiPauseSep = document.getElementById("midiPauseSep"), midiFile = document.getElementById("midiFile");
 const midiModal = document.getElementById("midiModal"), midiTracks = document.getElementById("midiTracks");
-let song = null;
+let song = null, bgWorker = null, bgTimer = null;
 const releases = [];
+function syncBgTicker() {
+  const need = Boolean(document.hidden && song && song.pausedAt == null);
+  if (need && !bgWorker && !bgTimer) {
+    if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+    try {
+      const url = URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 20);"], { type: "text/javascript" }));
+      bgWorker = new Worker(url);
+      URL.revokeObjectURL(url);
+      bgWorker.onmessage = () => stepSong(performance.now());
+    } catch (e) {
+      bgTimer = setInterval(() => stepSong(performance.now()), 20);
+    }
+  } else if (!need) {
+    if (bgWorker) { bgWorker.terminate(); bgWorker = null; }
+    if (bgTimer) { clearInterval(bgTimer); bgTimer = null; }
+  }
+}
+document.addEventListener("visibilitychange", syncBgTicker);
 
 function nearestKey(note) {                 // fold any MIDI note onto the closest-sounding key (pitch class first, then octave)
   let best = 0, bs = 1e9;
@@ -752,32 +837,60 @@ function buildTempoMap(midi) {              // returns tick -> seconds
   let sec = 0; const seg = ch.map((c, i) => { if (i) sec += (c.tick - ch[i - 1].tick) * ch[i - 1].us / 1e6 / tpq; return { tick: c.tick, us: c.us, sec }; });
   return tick => { let s = seg[0]; for (const g of seg) { if (g.tick <= tick) s = g; else break; } return s.sec + (tick - s.tick) * s.us / 1e6 / tpq; };
 }
-function trackNotes(tr) {                   // absolute ticks of note-ons
-  let t = 0; const out = [];
-  tr.event.forEach(e => { t += e.deltaTime; if (e.type === 9 && Array.isArray(e.data) && e.data[1] > 0) out.push({ tick: t, note: e.data[0] }); });
+function trackNotes(tr) {                   // absolute ticks and volumes of note-ons
+  let t = 0; const out = [], chVol = Array(16).fill(127), chExpr = Array(16).fill(127);
+  tr.event.forEach(e => {
+    t += e.deltaTime;
+    const ch = (e.channel ?? 0) & 15;
+    if (e.type === 11 && Array.isArray(e.data)) {
+      if (e.data[0] === 7) chVol[ch] = e.data[1];
+      else if (e.data[0] === 11) chExpr[ch] = e.data[1];
+    } else if (e.type === 9 && Array.isArray(e.data) && e.data[1] > 0) {
+      out.push({ tick: t, note: e.data[0], vol: (e.data[1] / 127) * (chVol[ch] / 127) * (chExpr[ch] / 127) });
+    }
+  });
   return out;
 }
 function startSong(midi, tracks) {
   const toSec = buildTempoMap(midi);
-  const events = tracks.flatMap(ti => trackNotes(midi.track[ti]).map(n => ({ t: toSec(n.tick), key: nearestKey(n.note) }))).sort((a, b) => a.t - b.t);
+  const events = tracks.flatMap(ti => trackNotes(midi.track[ti]).map(n => ({ t: toSec(n.tick), key: nearestKey(n.note), vol: n.vol }))).sort((a, b) => a.t - b.t);
   stopSong();
   if (!events.length) return;
-  song = { events, idx: 0, start: performance.now() + MIDI_LEAD_IN_MS };
+  song = { events, idx: 0, start: performance.now() + MIDI_LEAD_IN_MS, pausedAt: null };
   midiBtn.textContent = "Stop Midi";
+  midiPauseSep.hidden = false; midiPauseBtn.hidden = false; midiPauseBtn.textContent = "Pause Midi";
   if (actx && actx.state === "suspended") actx.resume();
+  syncBgTicker();
 }
 function stopSong() {
   song = null; releases.length = 0; keys.forEach(k => { if (k !== pointerKey) setKey(k, false); });
   midiBtn.textContent = "Upload Midi";
+  midiPauseSep.hidden = true; midiPauseBtn.hidden = true;
+  syncBgTicker();
+}
+function togglePauseSong() {
+  if (!song) return;
+  const now = performance.now();
+  if (song.pausedAt == null) {
+    song.pausedAt = now;
+    releases.length = 0; keys.forEach(k => { if (k !== pointerKey) setKey(k, false); });
+    midiPauseBtn.textContent = "Play Midi";
+  } else {
+    song.start += now - song.pausedAt;
+    song.pausedAt = null;
+    midiPauseBtn.textContent = "Pause Midi";
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+  syncBgTicker();
 }
 function stepSong(now) {
   for (let i = releases.length - 1; i >= 0; i--) if (now >= releases[i].at) { setKey(releases[i].k, false); releases.splice(i, 1); }
-  if (!song) return;
+  if (!song || song.pausedAt != null) return;
   const el = (now - song.start) / 1000;
   while (song.idx < song.events.length && song.events[song.idx].t <= el) {
-    const k = keys[song.events[song.idx++].key];
+    const ev = song.events[song.idx++], k = keys[ev.key];
     if (k.down) setKey(k, false);                       // retrigger repeated notes
-    setKey(k, true); releases.push({ k, at: now + MIDI_KEY_HOLD_MS });
+    setKey(k, true, ev.vol); releases.push({ k, at: now + MIDI_KEY_HOLD_MS });
   }
   if (song.idx >= song.events.length && !releases.length) stopSong();
 }
@@ -791,9 +904,11 @@ function pickTrack(midi) {
   midiTracks.innerHTML = "";
   const toggleAll = document.createElement("button"); toggleAll.type = "button"; toggleAll.className = "toggle-all";
   midiTracks.appendChild(toggleAll);
+  const trackList = document.createElement("div"); trackList.className = "trk-list";
+  midiTracks.appendChild(trackList);
   const boxes = list.map(t => {
     const l = document.createElement("label"), cb = document.createElement("input"); l.className = "trk"; cb.type = "checkbox";
-    l.append(cb, t.name + "  (" + t.n + " notes)"); midiTracks.appendChild(l); return { cb, i: t.i };
+    l.append(cb, t.name + "  (" + t.n + " notes)"); trackList.appendChild(l); return { cb, i: t.i };
   });
   const row = document.createElement("div"); row.className = "actions"; midiTracks.appendChild(row);
   const button = text => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; row.appendChild(b); return b; };
@@ -814,6 +929,7 @@ function pickTrack(midi) {
   midiModal.classList.add("open");
 }
 midiBtn.addEventListener("click", () => { if (song) stopSong(); else { if (actx && actx.state === "suspended") actx.resume(); midiFile.click(); } });
+midiPauseBtn.addEventListener("click", togglePauseSong);
 midiFile.addEventListener("change", async () => {
   const f = midiFile.files[0]; midiFile.value = ""; if (!f) return;
   if (typeof MidiParser === "undefined") { alert("The MIDI parser library could not be loaded (check your connection)."); return; }
@@ -822,21 +938,25 @@ midiFile.addEventListener("change", async () => {
 });
 
 /* ---- MIDI input devices ---- */
-const heldNotes = new Map();
+const heldNotes = new Map(), liveVol = Array(16).fill(127), liveExpr = Array(16).fill(127);
 function releaseNote(note) {
   const k = heldNotes.get(note); if (!k) return;
   heldNotes.delete(note);
   if (![...heldNotes.values()].includes(k) && k !== pointerKey) setKey(k, false);
 }
 function onMidiMessage(e) {
-  const [status, note, vel] = e.data, cmd = status & 0xf0;
+  const [status, note, vel] = e.data, cmd = status & 0xf0, ch = status & 0x0f;
   if (cmd === 0x90 && vel > 0) {
     const k = keys[nearestKey(note)];
     heldNotes.set(note, k);
     if (k.down) setKey(k, false);
-    setKey(k, true);
+    setKey(k, true, (vel / 127) * (liveVol[ch] / 127) * (liveExpr[ch] / 127));
   } else if (cmd === 0x80 || cmd === 0x90) releaseNote(note);
-  else if (cmd === 0xb0 && (note === 120 || note === 123)) [...heldNotes.keys()].forEach(releaseNote);
+  else if (cmd === 0xb0) {
+    if (note === 7) liveVol[ch] = vel;
+    else if (note === 11) liveExpr[ch] = vel;
+    else if (note === 120 || note === 123) [...heldNotes.keys()].forEach(releaseNote);
+  }
 }
 async function initMidiInput() {
   if (!navigator.requestMIDIAccess) return;
