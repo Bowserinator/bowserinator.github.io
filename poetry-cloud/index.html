@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Poetry Cloud</title>
+<meta name="description" content="A study into randomly generated Chinese Poetry">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#232323">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Poetry Cloud">
+<meta property="og:description" content="A study into randomly generated Chinese Poetry">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The Poetry Cloud">
+<meta name="twitter:description" content="A study into randomly generated Chinese Poetry">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="swarm" aria-hidden="true"></canvas>
+<div class="scroll">
+  <div class="roller"></div>
+  <main class="mount">
+    <header>
+      <h1>The Poetry Cloud</h1>
+    </header>
+
+    <section>
+      <h2>Intro</h2>
+      <p>
+        <a href="https://www.cuhk.edu.hk/rct/pdf/e_outputs/b7778/v7778p087.pdf">The Poetry Cloud</a> by Liu Cixin is a short story where a god-like alien comes to Earth and stumbles upon a man teaching classical Chinese poetry to his students, and was dared to write a poem
+that would surpass that of Li Bai (A famous Chinese poet). After the alien transfers itself into a human clone and lives as a human for several months,
+it decides there are two way to accomplish this challenge: 1) write poems that surpass his, or 2) write every possible poem.
+      </p>
+
+      <p>
+        The alien chooses the later, seeking to re-create the Library of Babel of Chinese poetry. Of course, the story estimates there are about 10^172 possible poems, so the storage capacity would exceed the number of atoms in the observable universe,
+  but conveniently the god-like alien has very storage-efficient quantum storage technology, so the matter required would only be that of the entire solar system.
+      </p>
+
+      <p>
+        At some point years ago, I thought: what if we made a website to browse such poems? Unfortunately, the average randomly generated poem is complete gibberish, and the story even points out
+        the first such poem would be "A" (阿) repeated over and over... so instead, the poems below are generated using a markov chain constrained with certain rhyming rules (note: using modern pronunciations, idk Middle Chinese). The results
+        seem much more "reasonable". I also had Qwen4 translate and analyze each poem (click to view).
+      </p>
+
+      <p>
+        (You can also think of this as my late <a href="https://nanogenmo.github.io/">NanoGenMo</a> entry). An epub is attached <a href="poems.epub">here</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>The Poems</h2>
+      <p>Each poem here follows the five-character quatrain (五言绝句) of the Tang dynasty: four lines of five characters, with the second and fourth lines sharing a rhyme.</p>
+      <p>Read the poems vertically: top down, right to left.</p>
+    </section>
+
+    <section>
+      <ul class="tiles" id="tiles"></ul>
+    </section>
+  </main>
+  <div class="roller"></div>
+</div>
+
+<dialog id="viewer" aria-labelledby="v-title">
+  <div class="unroll">
+    <div class="roller"><button type="button" class="close" id="close" aria-label="Close">×</button></div>
+    <div class="paper" id="paper">
+      <div class="edge"></div>
+      <div class="read" id="read" tabindex="-1"></div>
+    </div>
+    <div class="roller"></div>
+  </div>
+</dialog>
+
+<script type="module" src="swarm.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
