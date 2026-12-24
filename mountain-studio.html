@@ -1,0 +1,909 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mountain studio</title>
+<meta name="description" content="Mountain reference generator">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mountain studio">
+<meta property="og:title" content="Mountain studio">
+<meta property="og:description" content="Mountain reference generator">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Mountain studio">
+<meta name="twitter:description" content="Mountain reference generator">
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#181818;--p:#222;--l:#404040;--t:#e6e6e6;--m:#a0a0a0;--a:#e8702e}
+*{box-sizing:border-box;border-radius:0!important;margin:0}
+body{font:13px 'IBM Plex Sans Condensed',sans-serif;background:var(--bg);color:var(--t);display:grid;grid-template:44px 1fr/1fr 330px;height:100vh;overflow:hidden}
+header{grid-column:1/3;display:flex;gap:6px;align-items:center;padding:0 10px;border-bottom:1px solid var(--l);overflow-x:auto;white-space:nowrap}
+h1{font-size:16px;margin-right:14px}h2{font-size:13px;margin:16px 0 6px;border-top:1px solid var(--l);padding-top:10px}
+button,select{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);padding:5px 9px;cursor:pointer}
+button.on,button.go{background:var(--a);border-color:var(--a);color:#111;font-weight:600}
+:focus-visible{outline:2px solid var(--a)}
+main{position:relative;min-width:0;min-height:0}#view{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#msg{position:absolute;left:10px;bottom:10px;background:var(--bg);border:1px solid var(--l);padding:5px 9px;pointer-events:none}
+aside{background:var(--p);border-left:1px solid var(--l);display:flex;flex-direction:column;min-height:0}
+nav{display:grid;grid-template-columns:repeat(5,1fr)}nav button{border-width:0 0 1px;padding:9px 0}
+.tab{overflow-y:auto;padding:10px 12px 30px;display:none}.tab.on{display:block}
+label{display:grid;grid-template-columns:112px 1fr 40px;align-items:center;gap:6px;margin:5px 0}output{text-align:right;color:var(--m)}
+input[type=range]{appearance:none;background:var(--l);height:3px;width:100%}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:17px;background:var(--a)}
+input[type=range]::-moz-range-thumb{width:9px;height:17px;background:var(--a);border:0;border-radius:0}
+input[type=color]{width:100%;height:24px;border:1px solid var(--l);background:none;padding:1px}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
+#map{width:100%;aspect-ratio:1;border:1px solid var(--l);touch-action:none;cursor:crosshair}
+#dome{width:100%;border:1px solid var(--l);background:var(--bg);touch-action:none;cursor:move}
+.row{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}p{color:var(--m);line-height:1.4;margin:6px 0}
+.seg{display:inline-flex;flex:none}.seg button+button{margin-left:-1px}button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+input[type=checkbox]{appearance:none;width:17px;height:17px;border:1px solid var(--m);cursor:pointer}input[type=checkbox]:checked{background:var(--a);border:4px double #111}
+[title]{cursor:help}label>span[title]{text-decoration:underline dotted var(--l)}button[title]{cursor:pointer}
+header label{display:flex;margin:0 14px;gap:12px;flex:none}header input[type=range]{width:120px}header output{min-width:48px;text-align:left}
+#modeBtn{min-width:132px;justify-content:space-between;flex:none}
+#modeMenu{position:fixed;z-index:10;background:var(--p);border:1px solid var(--l)}#modeMenu:not([hidden]){display:flex;flex-direction:column}
+#modeMenu button{border:0;justify-content:flex-start;padding:7px 12px}#modeMenu button:hover,#modeMenu button:focus{background:var(--l)}
+#modeMenu button[aria-selected=true]{background:var(--a);color:#111;font-weight:600}#modeMenu button:focus-visible{outline:2px solid var(--t);outline-offset:-2px}
+dialog{margin:auto;max-width:300px;background:var(--p);color:var(--t);border:1px solid var(--a);padding:14px}dialog::backdrop{background:#000a}
+[aria-disabled=true]{opacity:.4;cursor:not-allowed!important}
+.pop{position:fixed;z-index:5;right:340px;top:54px;width:292px;max-height:calc(100vh - 64px);overflow:auto;background:var(--p);border:1px solid var(--a);padding:0 12px}
+.pop .bar,.pop .foot{position:sticky;background:var(--p);display:flex;gap:6px;align-items:center;padding:8px 0;z-index:1}
+.pop .bar{top:0;justify-content:space-between;border-bottom:1px solid var(--l);cursor:move;touch-action:none}.pop .foot{bottom:0;justify-content:flex-end;border-top:1px solid var(--l);margin-top:8px}
+.pop h2{border:0;margin:8px 0 0;padding:0;color:var(--m)}#bGraph{width:100%;border:1px solid var(--l);background:var(--bg)}
+@media(max-width:760px){.pop{left:8px;right:8px;width:auto;max-height:48vh}}
+@media(max-width:760px){body{grid-template:44px 55vh 1fr/1fr}header{grid-column:1}aside{border-left:0}}
+</style></head><body>
+<header><button id="modeBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Render method"><span id="modeName">Realistic</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button><span class="seg"><button id="ana">3D anaglyph</button><button id="fly">Free flight</button></span><label><span title="Moves the sun and recolours sunlight, sky and haze. Overrides those settings.">Time of day</span><input type="range" id="tod" min="5" max="19" step="0.1" value="16"><output id="todo">custom</output></label><button id="png" class="go"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Save image</button></header>
+<div id="modeMenu" role="listbox" aria-label="Render method" hidden></div>
+<main><canvas id="view"></canvas><div id="msg">Starting</div></main>
+<aside><nav id="nav"></nav>
+<div class="tab" id="Terrain">
+<canvas id="map" width="512" height="512"></canvas>
+<div class="row"><span class="seg"><button id="tSel" title="Select points and lakes. Shift adds, drag a box for several, double-click for a whole ridge or lake"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3 19 13h-7l-3 7z"/></svg>Select</button><button id="tDraw" class="on" title="Add and move ridge points"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 19 8 7l4 6 4-9 6 15"/></svg>Draw</button><button id="tLake" title="Draw a closed lake polygon. Double-click or click the first point to complete"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 13c2-3 5-5 8-5s6 1 8 4-2 6-8 6-10-2-8-5z"/><path d="M7 13c1.5-1 3-1 4.5 0s3 1 4.5 0"/></svg>Lake</button><button id="tErase" title="Drag across ridge lines or lake edges to remove them"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15 13 5l7 7-8 8H8zM8 10l7 7M12 20h10"/></svg>Erase</button></span><button id="newS" title="Start a separate ridge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 19 8 9l4 6 3-4M18 3v8M14 7h8"/></svg>New ridge</button><button id="branch" aria-disabled="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22V3M12 10l7-6M12 15 4 8M12 19l7-4"/></svg>Branch ridge</button></div>
+<p id="hint"></p><div id="pt"></div>
+<div class="row"><button id="rand" title="Replace the whole terrain with a random one">Random range</button></div>
+<div class="row"><button id="build" class="go">Build mountain</button><button id="r16">Save 16-bit heightmap</button></div>
+<h2>Generator</h2><div id="gen"></div></div>
+<div class="tab" id="Look"><label><span title="Preset colours, snow and tree lines, haze and light">Mountain type</span><select id="preset"></select></label><div id="look"></div></div>
+<div class="tab" id="Air"><div id="air"></div></div>
+<div class="tab" id="Light"><canvas id="dome" width="300" height="190"></canvas><p>Drag the sun around the dome. In orbit mode, Shift-drag in the view also moves it.</p><div id="light"></div></div>
+<div class="tab" id="Camera"><div class="row" id="shots"></div><div class="row"><button id="keep">Store this shot</button><button id="recall">Return to stored shot</button></div><div id="cam"></div><p>Orbit: drag to turn, right-drag to pan, scroll to zoom.<br>Free flight: drag to look, WASD to move, Space or E to go up, Shift or Q to go down, hold F to move faster, scroll to change flight speed. Flight can pass into the terrain, down to 1 km below the ground plane.</p></div>
+</aside>
+<div id="br" class="pop" role="dialog" aria-label="Branch ridge" hidden>
+<div class="bar"><strong>Branch ridge</strong><span id="bInfo"></span><button id="bX" title="Cancel (Esc)">×</button></div>
+<h2>Placement</h2><div id="bPlace"></div><label><span title="Which side of the ridge branches grow from, following the order of its points">Sides</span><span class="seg" id="bSides"><button data-v="0" class="on">Both</button><button data-v="-1">Left</button><button data-v="1">Right</button></span></label>
+<h2>Shape</h2><div id="bShape"></div>
+<h2>Slope profile, ridge to tip</h2><canvas id="bGraph" width="268" height="60"></canvas><div id="bProf"></div>
+<div class="foot"><button id="bNew" title="Try another random arrangement">Shuffle</button><button id="bNo">Cancel</button><button id="bYes" class="go" title="Enter">Add branches</button></div></div>
+<dialog id="ask"><p>Replace all ridges and generator settings with a random mountain? You can undo this.</p><form method="dialog" class="row"><button value="no">Keep mine</button><button value="yes" class="go">Randomize</button></form></dialog>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t;
+const S={res:2048,crag:1,seed:7,width:1.5,sharp:1.7,spurs:1,warp:.35,rough:.55,drops:140,talus:2.2,vscale:.5,tiling:0,
+snow:2.1,tree:.9,snowAmt:1,strata:.5,detail:1,flatSky:0,
+haze:1,air:1,hazeH:.9,base:1,mist:.05,
+az:295,el:24,sunI:3.2,amb:1,shadow:1,fov:38,sep:.08,exposure:1,thresh:.35,ink:1,
+rock1:'#54534f',rock2:'#7d7a75',soil:'#4c4a32',scree:'#8d857a',snowC:'#eef2f7',sun:'#ffebd4',sky:'#346fa6',hazeC:'#b5cbdd',
+waterCol:'#0d3e4c',waterClarity:1.15,waveAmp:.42,waveWind:38,wavePhase:0,waveAnim:0};
+let mode=0,ana=false,fly=false,samples=0,moving=0;
+// ---------- UI ----------
+const inputs={},DESC={"crag": "Fine jagged rock that sharpens crests and skylines.", "seed": "Random number behind the noise, spurs and erosion. Each value gives a different variation.", "res": "Heightmap grid size. Higher is sharper but slower to build.", "width": "How far the slopes spread out from each ridge.", "sharp": "Higher values give hollow slopes and sharper crests.", "spurs": "How many side ridges grow from your lines.", "warp": "How much ridges meander away from straight lines.", "rough": "Size of the rocky bumps in the terrain.", "drops": "Number of simulated raindrops, in thousands. More carves deeper gullies.", "talus": "Steepest slope loose material holds before it slides.", "vscale": "Stretches or flattens the built terrain instantly. Snow and tree lines stretch with it.", "snow": "Altitude where snow begins.", "snowAmt": "How readily snow sticks to slopes.", "tree": "Highest altitude for vegetation.", "strata": "Strength of horizontal rock bands.", "detail": "Fine bumpiness of the surface lighting.", "rock1": "Colour of the darker rock.", "rock2": "Colour of the lighter rock.", "soil": "Colour of vegetation below the tree line.", "scree": "Colour of loose debris in gullies.", "snowC": "Colour of snow.", "exposure": "Overall image brightness.", "thresh": "Where Notan splits black from white.", "ink": "Thickness of Line art edges.", "tiling": "Repeat the terrain as distant ranges. Off leaves a flat plain.", "air": "Density of clear air, which adds blue distance. It thins with altitude.", "haze": "Dust and moisture that whiten distance.", "hazeH": "How high the haze reaches before thinning out.", "mist": "Low fog pooled in valleys.", "base": "Height of the valley floor above sea level, in km. Higher means thinner air.", "sky": "Colour of the upper sky and shade light.", "hazeC": "Colour of the horizon haze.", "flatSky": "Paint the sky as a single colour.", "az": "Compass direction of the sun, in degrees.", "el": "Sun angle above the horizon, in degrees.", "sunI": "Brightness of direct sunlight.", "amb": "Light from the sky that fills shadows.", "shadow": "How dark cast shadows are.", "sun": "Colour of sunlight.", "fov": "Field of view. Lower is a longer lens.", "sep": "Distance between the two anaglyph viewpoints.", "waterCol": "Glacial mineral tint for lake absorption and scattering.", "waterClarity": "How clearly you can see down through shallow lake water.", "waveAmp": "Height and slope of FFT wind waves on lakes.", "waveWind": "Compass heading for lake wind wave direction.", "wavePhase": "Time offset for the FFT wave field.", "waveAnim": "Continuously animate the FFT lake wave simulation."};
+function ctl(box,k,name,min,max,step,after){const l=document.createElement('label'),i=document.createElement('input'),o=document.createElement('output');
+ const bool=min=='bool';i.type=bool?'checkbox':min===undefined?'color':'range';if(i.type=='range')Object.assign(i,{min,max,step});if(bool)i.checked=!!S[k];else i.value=S[k];o.textContent=i.type=='range'?S[k]:'';
+ i.oninput=()=>{S[k]=bool?+i.checked:i.type=='range'?+i.value:i.value;if(i.type=='range')o.textContent=i.value;after?after():dirty()};
+ const t=document.createElement('span');t.textContent=name;t.title=DESC[k];l.append(t,i,o);$(box).append(l);inputs[k]=()=>{if(bool)i.checked=!!S[k];else i.value=S[k];if(i.type=='range')o.textContent=S[k]}}
+const G=(...a)=>ctl('gen',...a,()=>later());
+G('seed','Seed',1,999,1);G('res','Detail (grid)',256,4096,256);G('width','Massif width',.6,3,.05);G('sharp','Slope concavity',1,3,.05);G('spurs','Auto ridges',0,2,.05);G('warp','Ridge wander',0,.8,.01);G('rough','Rock roughness',0,1.2,.01);G('drops','Erosion (k drops)',0,400,10);ctl('gen','vscale','Height scale',.1,2,.05,()=>place());G('talus','Talus angle',.6,3,.05);
+[['snow','Snow line',0,4,.05],['snowAmt','Snow cover',0,1.5,.05],['tree','Tree line',0,3,.05],['strata','Rock strata',0,1,.05],['detail','Surface grain',0,2,.05],['crag','Crag sharpness',0,2,.05],['rock1','Dark rock'],['rock2','Light rock'],['soil','Vegetation'],['scree','Scree'],['snowC','Snow'],['exposure','Exposure',.3,2,.05],['tiling','Tile background','bool'],['thresh','Notan threshold',.05,.8,.01],['ink','Line weight',.3,3,.1]].forEach(a=>ctl('look',...a));
+{const h=document.createElement('h2');h.textContent='Water (Lakes)';$('look').append(h)}
+ctl('look','waterCol','Water tint');
+ctl('look','waterClarity','Water clarity',.2,3,.05);
+ctl('look','waveAmp','Wave strength',0,2,.02);
+ctl('look','waveWind','Wind heading',0,360,1,()=>{initFFTSpectrum();updateFFTWaves(S.wavePhase);dirty()});
+ctl('look','wavePhase','Wave phase',0,20,.05,()=>{updateFFTSpectrumIfNeeded();updateFFTWaves(S.wavePhase);dirty()});
+ctl('look','waveAnim','Animate waves','bool',0,0,()=>{dirty()});
+[['air','Air density',0,3,.05],['haze','Haze amount',0,5,.05],['hazeH','Haze depth km',.2,3,.05],['mist','Valley mist',0,2,.05],['base','Valley altitude',0,5,.1],['sky','Sky colour'],['hazeC','Haze colour'],['flatSky','Flat sky','bool']].forEach(a=>ctl('air',...a));
+[['az','Direction',0,360,1],['el','Height',-6,89,1],['sunI','Sun strength',0,7,.1],['amb','Sky fill',0,2.5,.05],['shadow','Shadow depth',0,1,.05],['sun','Sun colour']].forEach(a=>ctl('light',...a,()=>{dirty();dome()}));
+ctl('cam','fov','Lens angle',15,90,1);ctl('cam','sep','Anaglyph depth',0,.4,.005);
+const presets={'Alpine':{},
+'Himalayan':{snow:1.5,tree:.5,base:4,sky:'#275a92',rock1:'#4b4746',rock2:'#8b8178',haze:.6},
+'Arctic glacial':{snow:.45,tree:0,snowAmt:1.3,rock1:'#3e444b',rock2:'#6b737b',snowC:'#e4f0fa',sun:'#ffd2a8',el:11,hazeC:'#b9c9da'},
+'Red desert':{snow:4,tree:0,strata:1,rock1:'#8a3e24',rock2:'#c78555',soil:'#9a6a43',scree:'#b98a60',hazeC:'#d8b9a0',sky:'#4d78ad'},
+'Volcanic':{snow:2.7,tree:.6,rock1:'#1e1b1c',rock2:'#47352f',soil:'#2c3424',scree:'#3b3230',strata:.25},
+'Temperate forest':{snow:3.5,tree:2.3,soil:'#2b3b20',rock1:'#55574f',rock2:'#7d7b6e',haze:2,mist:.9},
+'Autumn':{snow:2.8,tree:1.6,soil:'#84501f',scree:'#8b7b66',sun:'#ffc98a',el:17},
+'Ink study':{snow:1.8,rock1:'#555555',rock2:'#888888',soil:'#444444',scree:'#888888',snowC:'#eeeeee',sun:'#ffffff',sky:'#8a8a8a',hazeC:'#cccccc'}};
+const defaults={...S};
+for(const n in presets)$('preset').add(new Option(n));
+$('preset').onchange=e=>{for(const k of ['snow','tree','snowAmt','strata','base','haze','mist','el','rock1','rock2','soil','scree','snowC','sun','sky','hazeC'])S[k]=defaults[k];Object.assign(S,presets[e.target.value]);Object.values(inputs).forEach(f=>f());dirty();dome()};
+['Terrain','Look','Air','Light','Camera'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{document.querySelectorAll('.tab,nav button').forEach(e=>e.classList.remove('on'));$(n).classList.add('on');b.classList.add('on');dome()};$('nav').append(b);if(!i)setTimeout(b.onclick)});
+const modeMenu=$('modeMenu'),modeBtn=$('modeBtn');
+function showModes(v){modeMenu.hidden=!v;modeBtn.setAttribute('aria-expanded',v);if(!v)return;const r=modeBtn.getBoundingClientRect();Object.assign(modeMenu.style,{left:r.left+'px',top:r.bottom+4+'px',minWidth:r.width+'px'});modeMenu.children[mode].focus()}
+['Realistic','Notan','Line art','Value study','Clay','Height map'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('role','option');b.setAttribute('aria-selected',!i);
+ b.onclick=()=>{mode=i;$('modeName').textContent=n;[...modeMenu.children].forEach(c=>c.setAttribute('aria-selected',c==b));showModes(false);modeBtn.focus();dirty()};modeMenu.append(b)});
+modeBtn.onclick=()=>showModes(modeMenu.hidden);
+modeBtn.onkeydown=e=>{if(e.key=='ArrowDown'){e.preventDefault();showModes(true)}};
+modeMenu.onkeydown=e=>{e.stopPropagation();const d={ArrowDown:1,ArrowUp:-1}[e.key],list=[...modeMenu.children];if(d){e.preventDefault();list[(list.indexOf(document.activeElement)+d+list.length)%list.length].focus()}else if(e.key=='Escape'||e.key=='Tab'){showModes(false);modeBtn.focus()}};
+addEventListener('pointerdown',e=>{if(!modeMenu.hidden&&!e.target.closest('#modeMenu,#modeBtn'))showModes(false)});
+function dirty(){samples=0}
+// ---------- noise and terrain ----------
+const hash=(x,y)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(S.seed,1442695041);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+let splines=[[{x:-3.4,z:1.6,h:.9},{x:-1.6,z:.2,h:2},{x:0,z:-.3,h:3.3},{x:1.2,z:-.9,h:2.3},{x:3.2,z:-1.9,h:1.5}],[{x:0,z:-.3,h:3.2},{x:.7,z:1.1,h:1.7},{x:1.8,z:2.6,h:.7}]],cur=0;
+function curve(s,i,t){const a=s[Math.max(0,i-1)],b=s[i],c=s[i+1],d=s[Math.min(s.length-1,i+2)],f=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t);return{x:f('x'),z:f('z'),h:f('h')}}
+function segments(){const out=[];let k=0;const rnd=()=>hash(++k,911);
+ function spur(p,dx,dz,h,len,depth){let a=p;const n=4;for(let i=1;i<=n;i++){const t=i/n,w=(rnd()-.5)*len*.3,b={x:p.x+dx*len*t-dz*w,z:p.z+dz*len*t+dx*w,h:h*(1-.8*t)*(.9+rnd()*.15)};out.push([a,b,.55/(depth*.5+.5)]);
+  if(depth<2&&i<n&&rnd()<.6*S.spurs){const s=rnd()<.5?1:-1;spur(b,(dx-dz*s)*.707,(dz+dx*s)*.707,b.h*.9,len*.45,depth+1)}a=b}}
+ for(const s of splines){let prev=s[0],side=1;if(s.length==1)out.push([prev,prev,1]);
+  for(let i=0;i<s.length-1;i++){
+   for(let j=1;j<=8;j++){const m=curve(s,i,j/8);
+    const q={x:m.x,z:m.z,h:m.h*(j<8?.93+.1*rnd():1)},br=s[0].b;out.push([prev,q,br?.55:1]);
+    if(j%3==0&&S.spurs>0&&rnd()<S.spurs*(br?.4:1)){side=-side;const dx=q.x-prev.x,dz=q.z-prev.z,l=Math.hypot(dx,dz)||1,an=(rnd()-.5)*.9,nx=-dz/l*side,nz=dx/l*side;
+     spur(q,nx*Math.cos(an)-nz*Math.sin(an),nx*Math.sin(an)+nz*Math.cos(an),q.h*.85,q.h*(.35+rnd()*.45)*(br?.35:1),1)}prev=q}}}
+ return out}
+let H,HN=1,maxH=3,tex,job=0,timer;
+const later=()=>{clearTimeout(timer);timer=setTimeout(build,350)},wait=()=>new Promise(r=>setTimeout(r,16));
+// ---------- GPU simulation: fragment-shader compute on WebGL2 (OpenGL ES 3.0) ----------
+const HEAD='precision highp float;precision highp int;precision highp sampler2D;';
+const NOISE=`uniform int seed;
+float hash(ivec2 p){uint h=uint(p.x)*374761393u^uint(p.y)*668265263u^uint(seed)*1442695041u;h=(h^(h>>13u))*1274126177u;return float(h^(h>>16u))/4294967296.;}
+float noise(vec2 p){ivec2 i=ivec2(floor(p));vec2 u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+ivec2(1,0)),u.x),mix(hash(i+ivec2(0,1)),hash(i+ivec2(1,1)),u.x),u.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int o=0;o<5;o++){s+=a*noise(p);p=vec2(1.6*p.x+1.2*p.y,1.6*p.y-1.2*p.x);a*=.5;}return s;}
+float ridged(vec2 p){float s=0.,a=.55,w=1.;for(int o=0;o<6;o++){float n=1.-abs(noise(p)*2.-1.);n*=n*w;w=clamp(n*2.,0.,1.);s+=a*n;p=vec2(1.62*p.x+1.18*p.y+3.1,1.62*p.y-1.18*p.x+1.7);a*=.5;}return s;}
+`;
+const QUADV='in vec3 position;void main(){gl_Position=vec4(position,1.);}';
+const sim=(fs,vs=QUADV,extra={})=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:HEAD+vs,fragmentShader:HEAD+fs,depthTest:false,depthWrite:false,...extra});
+const blend=eq=>({blending:THREE.CustomBlending,blendEquation:eq,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor});
+const MS={
+warp:sim(NOISE+`uniform float warp;uniform int N;out vec4 o;void main(){vec2 p=floor(gl_FragCoord.xy)*10./float(N)-5.;o=vec4(p+(vec2(fbm(p*1.3),fbm(p*1.3+vec2(9,4)))-.5)*warp*2.,0,1);}`),
+// each ridge segment is an instanced quad; MAX blending keeps the highest slope
+seg:sim(`uniform sampler2D W;uniform float sharp;flat in vec4 A;flat in vec3 B;flat in float rad;out vec4 o;
+void main(){vec2 w=texelFetch(W,ivec2(gl_FragCoord.xy),0).xy,d=B.xy-A.xy;float L=dot(d,d);float t=clamp(dot(w-A.xy,d)/(L==0.?1.:L),0.,1.),dist=length(w-A.xy-d*t);if(dist>=rad)discard;o=vec4(mix(A.z,B.z,t)*pow(1.-dist/rad,sharp),0,0,1);}`,
+`in vec3 position;in vec4 sa;in vec3 sb;uniform float width,warp;uniform int N;flat out vec4 A;flat out vec3 B;flat out float rad;
+void main(){A=sa;B=sb;rad=width*sa.w*(.4+max(max(sa.z,sb.z),0.)*.4);float m=rad+warp+20./float(N);vec2 p=mix(min(sa.xy,sb.xy)-m,max(sa.xy,sb.xy)+m,position.xy*.5+.5);gl_Position=vec4((p+5.)/5.-1.,0,1);}`,blend(THREE.MaxEquation)),
+ground:sim(NOISE+`uniform sampler2D W,V;uniform float rough;out vec4 o;void main(){ivec2 c=ivec2(gl_FragCoord.xy);vec2 p=texelFetch(W,c,0).xy;float v=texelFetch(V,c,0).r;
+o=vec4(max(0.,v+fbm(p*.7+vec2(20,0))*.45-.1+(ridged(p*1.7)-.5)*rough*(.12+v*.3)),0,0,1);}`),
+// droplets live in textures: position and direction, speed/water/sediment, and this step's edit
+drop:sim(NOISE+`uniform sampler2D T,P0,P1;uniform int N,reset,batch,side;
+layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;layout(location=2)out vec4 o2;
+float at(ivec2 c){return texelFetch(T,c,0).r;}
+void main(){ivec2 id=ivec2(gl_FragCoord.xy);o2=vec4(0);
+if(reset==1){int n=id.y*side+id.x;o0=vec4(3.+hash(ivec2(n,batch*2+1))*float(N-7),3.+hash(ivec2(n,batch*2+2))*float(N-7),0,0);o1=vec4(1,1,0,1);return;}
+vec4 a=texelFetch(P0,id,0),b=texelFetch(P1,id,0);o0=a;o1=b;if(b.w<.5)return;
+vec2 p=a.xy,f=fract(p);ivec2 c=ivec2(p);float h00=at(c),h10=at(c+ivec2(1,0)),h01=at(c+ivec2(0,1)),h11=at(c+ivec2(1,1));
+float h0=mix(mix(h00,h10,f.x),mix(h01,h11,f.x),f.y);vec2 d=a.zw*.08-vec2(mix(h10-h00,h11-h01,f.y),mix(h01-h00,h11-h10,f.x))*.92;
+float len=length(d);if(len<1e-7){o1.w=0.;return;}d/=len;vec2 q=p+d,g=fract(q);if(min(q.x,q.y)<3.||max(q.x,q.y)>float(N-4)){o1.w=0.;return;}
+ivec2 e=ivec2(q);float dh=mix(mix(at(e),at(e+ivec2(1,0)),g.x),mix(at(e+ivec2(0,1)),at(e+ivec2(1,1)),g.x),g.y)-h0;
+float v=b.x,water=b.y,s=b.z,cap=max(-dh,.001)*v*water*2.5,m;
+if(s>cap||dh>0.){m=dh>0.?min(dh,s):(s-cap)*.3;s-=m;o2=vec4(p,m,water);}else{m=min((cap-s)*.3,-dh);s+=m;o2=vec4(p,-m,water);}
+o0=vec4(q,d);o1=vec4(min(4.,sqrt(max(0.,v*v-dh*40.))),water*.975,s,1);}`),
+// one point per droplet writes its deposit (2x2) or erosion brush (5x5) into the terrain
+splat:sim(`flat in vec2 cell,f;flat in float amt,water;out vec4 o;void main(){vec2 k=floor(gl_FragCoord.xy)-cell;float w;if(amt>0.){vec2 b=mix(1.-f,f,k);w=b.x*b.y;}else w=max(0.,2.4-length(k))/14.854;o=vec4(amt*w,water*w,max(amt,0.)*w,0);}`,
+`uniform sampler2D P;uniform int N,side;flat out vec2 cell,f;flat out float amt,water;
+void main(){vec4 e=texelFetch(P,ivec2(gl_VertexID%side,gl_VertexID/side),0);cell=floor(e.xy);f=e.xy-cell;amt=e.z;water=e.w;bool dep=e.z>0.;gl_PointSize=dep?2.:5.;gl_Position=e.w>0.?vec4((cell+(dep?1.:.5))/float(N)*2.-1.,0,1):vec4(2,2,2,1);}`,blend(THREE.AddEquation)),
+therm:sim(`uniform sampler2D T;uniform int N;uniform float lim;out vec4 o;void main(){ivec2 c=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(T,c,0);float v=s.r;
+if(all(greaterThan(c,ivec2(0)))&&all(lessThan(c,ivec2(N-1)))){ivec2 k[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));for(int i=0;i<4;i++){float n=texelFetch(T,c+k[i],0).r;v+=(max(0.,n-s.r-lim)-max(0.,s.r-n-lim))*.12;}}o=vec4(v,s.gb,1);}`),
+up:sim(NOISE+`uniform sampler2D T;uniform int N,M;out vec4 o;
+vec4 cat(vec4 a,vec4 b,vec4 c,vec4 d,float t){return b+.5*t*(c-a+t*(2.*a-5.*b+4.*c-d+t*(3.*(b-c)+d-a)));}
+void main(){vec2 id=floor(gl_FragCoord.xy),p=id*float(M)/float(N),t=fract(p);ivec2 i=ivec2(p);vec4 r[4];
+for(int y=0;y<4;y++){vec4 s[4];for(int x=0;x<4;x++)s[x]=texelFetch(T,clamp(i+ivec2(x-1,y-1),ivec2(0),ivec2(M-1)),0);r[y]=cat(s[0],s[1],s[2],s[3],t.x);}
+vec4 v=cat(r[0],r[1],r[2],r[3],t.y);float h=v.r;if(h>.08)h+=(ridged(id*140./float(N))-.55)*.012*min(1.,h);o=vec4(h,max(0.,v.g),max(0.,v.b),1);}`),
+blur:sim(`uniform sampler2D T;uniform int N,r;uniform ivec2 dir;out vec4 o;void main(){ivec2 c=ivec2(gl_FragCoord.xy);float a=0.;for(int k=-r;k<=r;k++)a+=texelFetch(T,clamp(c+dir*k,ivec2(0),ivec2(N-1)),0).r;o=vec4(a/float(2*r+1));}`),
+done:sim(`uniform sampler2D T,B;out vec4 o;void main(){ivec2 c=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(T,c,0);float d=clamp(s.r-texelFetch(B,c,0).r,-.03,.04);o=vec4(max(0.,s.r+d*(d>0.?1.1:.3)),clamp(log(1.+max(0.,s.g))/5.,0.,1.),clamp(s.b*25.,0.,1.),1);}`),
+pool:sim(`uniform sampler2D T;uniform int N,k;out vec4 o;void main(){ivec2 c=ivec2(gl_FragCoord.xy)*k;float m=-1e3;for(int y=0;y<k;y++)for(int x=0;x<k;x++)m=max(m,texelFetch(T,min(c+ivec2(x,y),ivec2(N-1)),0).r);o=vec4(m);}`),
+lakeApply:sim(`uniform sampler2D T,M;out vec4 o;void main(){ivec2 c=ivec2(gl_FragCoord.xy);vec2 uv=(vec2(c)+.5)/vec2(textureSize(T,0));vec4 s=texelFetch(T,c,0);vec4 m=texture(M,uv);float h=s.r+m.r;if(m.a<.001)h=max(0.,h);o=vec4(h,s.g,max(s.b,m.b*.55),1.);}`)};
+const FSQ=new THREE.PlaneGeometry(2,2),MESH=new THREE.Mesh(FSQ),PTS=new THREE.Points(),simCam=new THREE.Camera();MESH.frustumCulled=PTS.frustumCulled=false;
+const nearest={type:THREE.FloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false};
+const tgt=(n,opt)=>new THREE.WebGLRenderTarget(n,n,{...nearest,...opt});
+function run(mat,target,vals,geo=FSQ,obj=MESH){for(const k in vals)(mat.uniforms[k]??={}).value=vals[k];obj.material=mat;obj.geometry=geo;R.autoClear=false;R.setRenderTarget(target);R.render(obj,simCam);R.setRenderTarget(null)}
+function read(src,n,k){const m=Math.ceil(n/k),t=tgt(m),buf=new Float32Array(m*m*4),o=new Float32Array(m*m);run(MS.pool,t,{T:src,N:n,k});R.readRenderTargetPixels(t,0,0,m,m,buf);t.dispose();for(let i=0;i<o.length;i++)o[i]=buf[i*4];return o}
+async function erode(T,N,total,life,side,label,alive){
+ const state=()=>new THREE.WebGLMultipleRenderTargets(side,side,3,nearest),pts=new THREE.BufferGeometry();let a=state(),b=state();
+ pts.setAttribute('position',new THREE.BufferAttribute(new Float32Array(side*side*3),3));
+ const rounds=Math.ceil(total/(side*side));
+ for(let batch=0;batch<rounds;batch++){if(batch%4==0){$('msg').textContent=label+' '+Math.round(batch/rounds*100)+'%';await wait()}if(!alive())break;
+  for(let l=0;l<=life;l++){run(MS.drop,b,{seed:S.seed,T:T.texture,P0:a.texture[0],P1:a.texture[1],N,reset:+!l,batch,side});if(l)run(MS.splat,T,{P:b.texture[2],N,side},pts,PTS);[a,b]=[b,a]}}
+ a.dispose();b.dispose();pts.dispose()}
+async function build(){const id=++job,alive=()=>id==job,say=t=>$('msg').textContent=t,own=[],keep=t=>(own.push(t),t);
+ if(!R.extensions.has('EXT_color_buffer_float')||!R.extensions.has('EXT_float_blend')){say('This GPU lacks the float rendering needed to build terrain');return}
+ const full=Math.min(S.res,R.capabilities.maxTextureSize),N=Math.min(full,1024),seed=S.seed;
+ try{say('Raising ridges');await wait();if(!alive())return;
+  const W=keep(tgt(N)),V=keep(tgt(N));let T=keep(tgt(N)),T2=keep(tgt(N)),n=N;
+  run(MS.warp,W,{seed,N,warp:S.warp});
+  const list=segments(),g=new THREE.InstancedBufferGeometry(),A=new Float32Array(list.length*4),B=new Float32Array(list.length*3);
+  list.forEach(([a,b,w],i)=>{A.set([a.x,a.z,a.h,w],i*4);B.set([b.x,b.z,b.h],i*3)});
+  g.index=FSQ.index;g.setAttribute('position',FSQ.attributes.position);g.setAttribute('sa',new THREE.InstancedBufferAttribute(A,4));g.setAttribute('sb',new THREE.InstancedBufferAttribute(B,3));g.instanceCount=list.length;
+  R.setRenderTarget(V);R.clear();run(MS.seg,V,{W:W.texture,width:S.width,warp:S.warp,sharp:S.sharp,N},g);g.dispose();
+  run(MS.ground,T,{seed,W:W.texture,V:V.texture,rough:S.rough});
+  await erode(T,N,S.drops*1000*(N/512)**2,64,N>>3,'Carving gullies',alive);if(!alive())return;
+  for(let i=0;i<4;i++){run(MS.therm,T2,{T:T.texture,N,lim:10/N*S.talus});[T,T2]=[T2,T]}
+  if(full>N){say('Refining to '+full);await wait();if(!alive())return;n=full;const big=keep(tgt(n));run(MS.up,big,{seed,T:T.texture,N:n,M:N});T=big;
+   await erode(T,n,S.drops*2000,48,256,'Cutting fine rills',alive);if(!alive())return}
+  say('Sharpening crests');const r=Math.max(1,Math.round(.003*n)),red={format:THREE.RedFormat},bx=keep(tgt(n,red)),by=keep(tgt(n,red));
+  run(MS.blur,bx,{T:T.texture,N:n,r,dir:[1,0]});run(MS.blur,by,{T:bx.texture,N:n,r,dir:[0,1]});
+  const out=tgt(n,{type:R.extensions.has('OES_texture_float_linear')?THREE.FloatType:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.MirroredRepeatWrapping,wrapT:THREE.MirroredRepeatWrapping});
+  run(MS.done,out,{T:T.texture,B:by.texture});
+  const k=Math.ceil(n/1024),bH=read(out.texture,n,k),bHN=Math.ceil(n/k);
+  baseOut?.dispose();baseOut=out;baseH=bH;baseHN=bHN;baseN=n;
+  applyLakesOnly();
+  say(lakes.length?`Ready (${lakes.length} ${lakes.length==1?'lake':'lakes'})`:'Ready')}
+ finally{own.forEach(t=>t.dispose())}}
+let baseOut=null,baseH=null,baseHN=1,baseN=512,lakeTimer=0;
+const laterLakes=()=>{if(!baseOut){later();return}clearTimeout(lakeTimer);lakeTimer=setTimeout(()=>{applyLakesOnly();const L=[...pickedLakes][0];if(L&&L.area>0)$('msg').textContent=`Lake surface ${(L.waterY*S.vscale).toFixed(2)} km · ${L.overflow?'Overflowing & leaking':'Contained'}`},60)};
+function applyLakesOnly(){
+ if(!baseOut||!baseH)return;
+ const lakeRes=solveLakes(baseH,baseHN);
+ if(lakeRes){
+  const carved=tgt(baseN,{type:floatLin?THREE.FloatType:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.MirroredRepeatWrapping,wrapT:THREE.MirroredRepeatWrapping});
+  const mTex=new THREE.DataTexture(lakeRes.mod,lakeRes.M,lakeRes.M,THREE.RGBAFormat,THREE.FloatType);
+  mTex.magFilter=mTex.minFilter=floatLin?THREE.LinearFilter:THREE.NearestFilter;mTex.wrapS=mTex.wrapT=THREE.ClampToEdgeWrapping;mTex.needsUpdate=true;
+  run(MS.lakeApply,carved,{T:baseOut.texture,M:mTex});mTex.dispose();
+  if(tex&&tex!==baseOut)tex.dispose();
+  tex=carved;H=lakeRes.carvedH;HN=baseHN;
+  uploadWaterTex(lakeRes);
+ }else{
+  if(tex&&tex!==baseOut)tex.dispose();
+  tex=baseOut;H=baseH;HN=baseHN;
+  clearWaterTex();
+ }
+ maxH=0;for(const v of H)maxH=Math.max(maxH,v);
+ U.map.value=tex.texture;U.N.value=baseN;U.top.value=Math.max(maxH,waterMaxY)*S.vscale+.05;
+ drawBase();drawMap();showPt();dirty();
+}
+// ---------- 2D Inverse FFT wave synthesis ----------
+const FN=128;
+const fftRev=new Int32Array(FN);{const bits=Math.round(Math.log2(FN));for(let i=0;i<FN;i++){let r=0;for(let b=0;b<bits;b++)if(i&(1<<b))r|=1<<(bits-1-b);fftRev[i]=r}}
+function fft1d(re,im,n,inv){
+ for(let i=0;i<n;i++){const j=fftRev[i];if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ const s=inv?1:-1;
+ for(let len=2;len<=n;len<<=1){const half=len>>1,ang=s*2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+  for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<half;j++){const u=i+j,v=u+half,tr=cr*re[v]-ci*im[v],ti=cr*im[v]+ci*re[v];re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}
+}
+let h0Re=new Float32Array(FN*FN),h0Im=new Float32Array(FN*FN),h0mRe=new Float32Array(FN*FN),h0mIm=new Float32Array(FN*FN);
+let fftOmega=new Float32Array(FN*FN),fftKx=new Float32Array(FN),fftKz=new Float32Array(FN),lastWind=-999,lastFFTSeed=-1;
+const fftBuf=new Float32Array(FN*FN*4),fftRowR=new Float32Array(FN),fftRowI=new Float32Array(FN);
+const fftHr=new Float32Array(FN*FN),fftHi=new Float32Array(FN*FN),fftDxR=new Float32Array(FN*FN),fftDxI=new Float32Array(FN*FN),fftDzR=new Float32Array(FN*FN),fftDzI=new Float32Array(FN*FN);
+function initFFTSpectrum(){
+ lastWind=S.waveWind;lastFFTSeed=S.seed;
+ let _a=S.seed*4999+1337|0;const r=()=>{_a=_a+0x6D2B79F5|0;let t=Math.imul(_a^_a>>>15,1|_a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},gauss=()=>{const u=Math.max(1e-7,r()),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+ const L=120,g=9.81,Vwind=6.2,Lw=Vwind*Vwind/g,ld=0.45,wa=S.waveWind*Math.PI/180,wx=Math.cos(wa),wz=Math.sin(wa);
+ for(let i=0;i<FN;i++){const m=i<FN/2?i:i-FN;fftKx[i]=2*Math.PI*m/L;fftKz[i]=2*Math.PI*m/L}
+ for(let y=0;y<FN;y++){const kz=fftKz[y];for(let x=0;x<FN;x++){const kx=fftKx[x],idx=y*FN+x,k2=kx*kx+kz*kz,k=Math.sqrt(k2);
+  if(k<1e-5){h0Re[idx]=h0Im[idx]=fftOmega[idx]=0;continue}
+  const kdot=(kx*wx+kz*wz)/k,kL=k*Lw,dir=Math.pow(Math.abs(kdot),2.5)+.12;
+  const P=0.018*Math.exp(-1/(kL*kL))/(k2*k2)*dir*Math.exp(-k2*ld*ld);
+  const amp=Math.sqrt(P*0.5);
+  h0Re[idx]=gauss()*amp;h0Im[idx]=gauss()*amp;
+  fftOmega[idx]=Math.sqrt(g*k*(1+k2*0.000074))}}
+ for(let y=0;y<FN;y++){const ny=(FN-y)%FN;for(let x=0;x<FN;x++){const nx=(FN-x)%FN,idx=y*FN+x,mIdx=ny*FN+nx;h0mRe[idx]=h0Re[mIdx];h0mIm[idx]=-h0Im[mIdx]}}
+}
+function updateFFTSpectrumIfNeeded(){if(lastWind!=S.waveWind||lastFFTSeed!=S.seed)initFFTSpectrum()}
+function fft2dInv(re,im){
+ for(let y=0;y<FN;y++){const o=y*FN;for(let x=0;x<FN;x++){fftRowR[x]=re[o+x];fftRowI[x]=im[o+x]}fft1d(fftRowR,fftRowI,FN,true);for(let x=0;x<FN;x++){re[o+x]=fftRowR[x];im[o+x]=fftRowI[x]}}
+ for(let x=0;x<FN;x++){for(let y=0;y<FN;y++){fftRowR[y]=re[y*FN+x];fftRowI[y]=im[y*FN+x]}fft1d(fftRowR,fftRowI,FN,true);for(let y=0;y<FN;y++){re[y*FN+x]=fftRowR[y];im[y*FN+x]=fftRowI[y]}}
+}
+let fftTex;
+function updateFFTWaves(t){
+ updateFFTSpectrumIfNeeded();
+ for(let y=0;y<FN;y++){const kz=fftKz[y];for(let x=0;x<FN;x++){const kx=fftKx[x],idx=y*FN+x,wt=fftOmega[idx]*t,c=Math.cos(wt),sn=Math.sin(wt);
+  const aR=h0Re[idx],aI=h0Im[idx],bR=h0mRe[idx],bI=h0mIm[idx];
+  const hr=(aR*c-aI*sn)+(bR*c+bI*sn),hi=(aR*sn+aI*c)+(bI*c-bR*sn);
+  fftHr[idx]=hr;fftHi[idx]=hi;
+  // frequency-domain derivatives i*kx*h and i*kz*h
+  fftDxR[idx]=-kx*hi;fftDxI[idx]=kx*hr;
+  fftDzR[idx]=-kz*hi;fftDzI[idx]=kz*hr}}
+ fft2dInv(fftHr,fftHi);fft2dInv(fftDxR,fftDxI);fft2dInv(fftDzR,fftDzI);
+ // normalize slope variance to reliable physical scale
+ let sumS=0;for(let i=0;i<FN*FN;i++)sumS+=fftDxR[i]*fftDxR[i]+fftDzR[i]*fftDzR[i];
+ const norm=1/Math.max(1e-5,Math.sqrt(sumS/(FN*FN)));
+ for(let i=0;i<FN*FN;i++){const sx=fftDxR[i]*norm,sz=fftDzR[i]*norm;fftBuf[i*4]=sx;fftBuf[i*4+1]=sz;fftBuf[i*4+2]=fftHr[i]*norm*0.18;fftBuf[i*4+3]=Math.min(1,Math.hypot(sx,sz)*0.45)}
+ if(fftTex){fftTex.image.data.set(fftBuf);fftTex.needsUpdate=true}
+}
+// ---------- Lake carving, flattening & priority-flood overflow/leak solver ----------
+let lakes=[],lakeDraft=[],lakeHover=null,pickedLakes=new Set,pickedLakePts=new Set,waterData=null,waterM=0,waterMaxY=0,waterTex=null;
+const polyNoise=(x,z,sd=0)=>{const n=Math.sin(x*1.7+sd*3.1)*Math.cos(z*1.9-sd*2.3)+.5*Math.sin(x*4.3-z*3.7+sd*7.1)+.25*Math.cos(x*9.1+z*7.7+sd*1.7);return n/1.75};
+const h2=(ix,iz,sd=0)=>{const n=Math.sin(ix*127.1+iz*311.7+sd*74.7)*43758.5453123;return n-Math.floor(n)};
+function vnoise2(x,z,sd=0){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,ux=fx*fx*(3-2*fx),uz=fz*fz*(3-2*fz);return mix(mix(h2(ix,iz,sd),h2(ix+1,iz,sd),ux),mix(h2(ix,iz+1,sd),h2(ix+1,iz+1,sd),ux),uz)*2-1}
+function fbm2(x,z,sd=0,oct=5){let v=0,a=.5,f=1,norm=0;for(let i=0;i<oct;i++){const nx=x*f,nz=z*f;v+=a*vnoise2(nx,nz,sd+i*19.3);norm+=a;a*=.52;f*=2.07;const rx=.8*x-.6*z,rz=.6*x+.8*z;x=rx+3.1;z=rz-1.7}return v/norm}
+function smoothPoly(pts,iters=3){let p=pts.map(q=>({x:q.x,z:q.z}));for(let k=0;k<iters;k++){const n=p.length,o=[];for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n];o.push({x:a.x*.75+b.x*.25,z:a.z*.75+b.z*.25},{x:a.x*.25+b.x*.75,z:a.z*.25+b.z*.75})}p=o}return p}
+function pointInPoly(x,z,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,zi=pts[i].z,xj=pts[j].x,zj=pts[j].z;if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi||1e-9)+xi)inside=!inside}return inside}
+function polySD(x,z,pts){let best=1e9;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const d=near({x,z},pts[j],pts[i]);if(d<best)best=d}return pointInPoly(x,z,pts)?-best:best}
+function polyBounds(pts,pad=0){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);z0=Math.min(z0,p.z);x1=Math.max(x1,p.x);z1=Math.max(z1,p.z)}return[x0-pad,z0-pad,x1+pad,z1+pad]}
+function sampleGrid(arr,M,x,z){const fx=clamp((x+5)/10*(M-1),0,M-1.001),fz=clamp((z+5)/10*(M-1),0,M-1.001),ix=fx|0,iz=fz|0,tx=fx-ix,tz=fz-iz,i=iz*M+ix;return mix(mix(arr[i],arr[i+1],tx),mix(arr[i+M],arr[i+M+1],tx),tz)}
+class MinHeap{
+ constructor(){this.a=[];this.k=[]}
+ get size(){return this.a.length}
+ push(idx,key){const a=this.a,k=this.k;let i=a.length;a.push(idx);k.push(key);while(i>0){const p=(i-1)>>1;if(k[p]<=key)break;a[i]=a[p];k[i]=k[p];i=p}a[i]=idx;k[i]=key}
+ pop(){const a=this.a,k=this.k,top=a[0],lastA=a.pop(),lastK=k.pop();if(a.length){let i=0,n=a.length;a[0]=lastA;k[0]=lastK;while(true){let l=i*2+1,r=l+1,s=i;if(l<n&&k[l]<k[s])s=l;if(r<n&&k[r]<k[s])s=r;if(s==i)break;let ta=a[i],tk=k[i];a[i]=a[s];k[i]=k[s];a[s]=ta;k[s]=tk;i=s}}return top}
+}
+function clearWaterTex(){
+ waterData=null;waterM=0;waterMaxY=0;
+ U.hasWater.value=0;U.lakeMaxY.value=-10;U.lakeBounds.value.set(10,10,-10,-10);
+ if(waterTex){waterTex.dispose();waterTex=null}
+ const empty=new THREE.DataTexture(new Float32Array([0,0,0,0]),1,1,THREE.RGBAFormat,THREE.FloatType);empty.needsUpdate=true;
+ waterTex=empty;U.waterMap.value=empty;
+}
+function uploadWaterTex(res){
+ waterData=res.water;waterM=res.M;waterMaxY=res.maxY;
+ if(waterTex)waterTex.dispose();
+ const t=new THREE.DataTexture(res.water,res.M,res.M,THREE.RGBAFormat,THREE.FloatType);
+ t.magFilter=t.minFilter=floatLin?THREE.LinearFilter:THREE.NearestFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;
+ waterTex=t;U.waterMap.value=t;U.hasWater.value=res.hasAny?1:0;
+ U.lakeBounds.value.set(...res.bounds);U.lakeMaxY.value=res.maxY;
+}
+function solveLakes(baseH,hn){
+ const valid=lakes.filter(L=>L.pts&&L.pts.length>=3);
+ if(!valid.length)return null;
+ const M=Math.min(hn,512),cell=10/(M-1),grid=new Float32Array(M*M),orig=new Float32Array(M*M);
+ for(let z=0;z<M;z++)for(let x=0;x<M;x++){const wx=x*cell-5,wz=z*cell-5;grid[z*M+x]=orig[z*M+x]=sampleGrid(baseH,hn,wx,wz)}
+ const mod=new Float32Array(M*M*4),water=new Float32Array(M*M*4);
+ let bX0=5,bZ0=5,bX1=-5,bZ1=-5,globalMaxY=-10,hasAny=false;
+ const markBox=(x0,z0,x1,z1)=>{bX0=Math.min(bX0,clamp(x0,-5,5));bZ0=Math.min(bZ0,clamp(z0,-5,5));bX1=Math.max(bX1,clamp(x1,-5,5));bZ1=Math.max(bZ1,clamp(z1,-5,5))};
+ for(let li=0;li<valid.length;li++){
+  const L=valid[li],shore=L.shore??.35,depthTarget=L.depth??.18,fillOff=L.fillOffset??0,erosion=L.erosion??.78;
+  const lkSeed=L.seed??(S.seed*17+li*53+Math.round((L.pts[0].x*7+L.pts[0].z*11)*5));
+  const [rx0,rz0,rx1,rz1]=polyBounds(L.pts,0);
+  const rad=clamp(Math.sqrt(Math.max(.18,(rx1-rx0)*(rz1-rz0)))*.45,.32,2.6);
+  const sp=smoothPoly(L.pts,3);
+  const pad=shore+.55+rad*.32,[x0,z0,x1,z1]=polyBounds(L.pts,pad);
+  const ix0=clamp(Math.floor((x0+5)/cell),1,M-2),ix1=clamp(Math.ceil((x1+5)/cell),1,M-2);
+  const iz0=clamp(Math.floor((z0+5)/cell),1,M-2),iz1=clamp(Math.ceil((z1+5)/cell),1,M-2);
+  // Pre-sample rough interior heights so shoreline erosion follows ridges & gullies naturally
+  const roughHs=[];
+  for(let z=iz0;z<=iz1;z+=2){const wz=z*cell-5;for(let x=ix0;x<=ix1;x+=2){const wx=x*cell-5;if(pointInPoly(wx,wz,L.pts))roughHs.push(grid[z*M+x])}}
+  roughHs.sort((a,b)=>a-b);
+  const roughMed=roughHs.length?roughHs[roughHs.length>>1]:0;
+  const roughLo=roughHs.length?roughHs[Math.floor(roughHs.length*.15)]:roughMed;
+  const roughHi=roughHs.length?roughHs[Math.floor(roughHs.length*.85)]:roughMed+.2;
+  const hSpan=Math.max(.16,roughHi-roughLo);
+  const rimHs=[],intHs=[];let maxIn=0.05;
+  const sdMap=new Map(),warpScale=rad*.42*erosion,inset=rad*.14*Math.min(1.1,Math.max(.25,erosion));
+  const freq=clamp(1.25/Math.max(rad,.55),.65,1.95);
+  for(let z=iz0;z<=iz1;z++){const wz=z*cell-5;for(let x=ix0;x<=ix1;x++){const wx=x*cell-5;
+   // Multi-octave domain warp so straight polygon edges dissolve into natural bays, coves & headlands
+   const wx1=fbm2(wx*freq,wz*freq,lkSeed+3.1,4);
+   const wz1=fbm2(wx*freq+5.2,wz*freq-2.8,lkSeed+19.7,4);
+   const wx2=fbm2(wx*freq*2.35+wx1*.9,wz*freq*2.35+wz1*.9,lkSeed+41.3,3);
+   const wz2=fbm2(wx*freq*2.35-wz1*.9,wz*freq*2.35+wx1*.9,lkSeed+67.9,3);
+   const qx=wx+(wx1*.72+wx2*.28)*warpScale;
+   const qz=wz+(wz1*.72+wz2*.28)*warpScale;
+   // Corner-smoothed polygon acts only as rough bounds with organic inset
+   const rawSd=polySD(qx,qz,sp)+inset;
+   // High-frequency shoreline erosion: rocky notches, headlands & coves
+   const cove=fbm2(wx*freq*1.85+wx1*.45,wz*freq*1.85+wz1*.45,lkSeed+103.5,4)*rad*.28*erosion;
+   const notch=fbm2(wx*freq*5.2,wz*freq*5.2,lkSeed+157.1,3)*Math.min(.14,rad*.09)*erosion;
+   // Terrain-aware erosion: push water back from steep ridges, let it creep into low valleys/gullies
+   const idx=z*M+x,h0=grid[idx];
+   const relH=clamp((h0-roughMed)/hSpan,-1.2,1.6);
+   const terrPush=(relH>.08?relH*rad*.24:relH*rad*.10)*Math.min(1.2,erosion+.2);
+   const esd=rawSd+cove+notch+terrPush;
+   sdMap.set(idx,esd);
+   if(esd<0){maxIn=Math.max(maxIn,-esd);intHs.push(h0)}
+   if(Math.abs(esd)<=.10)rimHs.push(h0)}}
+  if(!intHs.length){L.waterY=0;L.overflow=false;L.spillAt=null;L.area=0;L.stream=[];continue}
+  rimHs.sort((a,b)=>a-b);intHs.sort((a,b)=>a-b);
+  const rimLow=rimHs.length?rimHs[Math.floor(rimHs.length*.18)]:intHs[Math.floor(intHs.length*.25)];
+  const rimMed=rimHs.length?rimHs[Math.floor(rimHs.length*.50)]:intHs[Math.floor(intHs.length*.50)];
+  // Flatten to a grounded terrace/bowl height between lower percentile and median rim
+  const targetRimH=Math.max(0,mix(rimLow,rimMed,.35));
+  // 1. Flatten surrounding collar & dig realistic eroded alpine lake basin
+  let seedIdx=-1,seedH=1e9,lakeCells=0;
+  for(const [idx,esd] of sdMap){
+   const z=(idx/M)|0,x=idx-z*M,wx=x*cell-5,wz=z*cell-5,h0=grid[idx];
+   const shoreW=shore*(.72+.72*(.5+.5*fbm2(wx*2.2,wz*2.2,lkSeed+211,3)));
+   if(esd>=0&&esd<shoreW){
+    const u=esd/shoreW,w=(1-u)*(1-u)*(1+2*u);
+    let blend=w;
+    // Preserve high cirque back walls naturally, and let very low notches stay slightly low so overflow can happen
+    if(h0>targetRimH+.14)blend*=0.54;
+    else if(h0<targetRimH-.20)blend*=0.24;
+    else if(h0<targetRimH)blend*=0.72;
+    const micro=(fbm2(wx*5.8,wz*5.8,lkSeed+233,3)*.024+fbm2(wx*11.5,wz*11.5,lkSeed+271,2)*.008)*(0.25+.75*u);
+    grid[idx]=mix(h0,targetRimH+micro,blend);
+   }else if(esd<0){
+    lakeCells++;
+    const t=clamp(-esd/Math.max(maxIn,.08),0,1);
+    const shelf=.12*Math.pow(t,.5)+.88*Math.pow(t,.9);
+    const bedVar=.68+.58*(.5+.5*fbm2(wx*3.1,wz*3.1,lkSeed+307,4));
+    const bedH=targetRimH-depthTarget*shelf*bedVar;
+    // Gently sloping eroded shingle/rock beach entering water without vertical walls
+    const bankSpan=Math.max(.14,Math.min(.42,maxIn*.62))*(.75+.55*(.5+.5*fbm2(wx*4.2,wz*4.2,lkSeed+349,3)));
+    const edgeW=clamp(-esd/bankSpan,0,1);
+    const se=edgeW*edgeW*(3-2*edgeW);
+    const nh=mix(targetRimH+.014*fbm2(wx*6.4,wz*6.4,lkSeed+389,3),bedH,se);
+    grid[idx]=nh;
+    mod[idx*4+2]=Math.max(mod[idx*4+2],se);
+    if(nh<seedH){seedH=nh;seedIdx=idx}
+   }}
+  if(seedIdx<0)continue;
+  // 2. Priority-flood overflow & leak water-level solver
+  const desiredY=Math.max(seedH+.02,targetRimH-.015+fillOff);
+  const vis=new Uint8Array(M*M),hp=new MinHeap();
+  hp.push(seedIdx,grid[seedIdx]);vis[seedIdx]=1;
+  let curY=grid[seedIdx],overflow=false,spillIdx=-1,outCount=0,finalY=desiredY,spillPos=null;
+  const maxOut=Math.max(45,Math.round(lakeCells*.42));
+  const dirs=[1,-1,M,-M];
+  while(hp.size){
+   const u=hp.pop(),uh=grid[u];
+   if(uh>desiredY){finalY=desiredY;break}
+   if(uh>curY)curY=uh;
+   const uz=(u/M)|0,ux=u-uz*M;
+   const onEdge=ux<=1||ux>=M-2||uz<=1||uz>=M-2;
+   const inPoly=sdMap.has(u)&&sdMap.get(u)<=.04;
+   if(!inPoly){
+    if(spillIdx<0){spillIdx=u;spillPos={x:ux*cell-5,z:uz*cell-5}}
+    outCount++;
+    if(onEdge||outCount>maxOut||uh<curY-.045){overflow=true;finalY=curY;break}
+   }
+   for(let d=0;d<4;d++){const v=u+dirs[d];if(v<0||v>=M*M||vis[v])continue;const vz=(v/M)|0,vx=v-vz*M;if(Math.abs(vx-ux)+Math.abs(vz-uz)!=1)continue;vis[v]=1;hp.push(v,grid[v])}
+  }
+  if(!overflow&&hp.size===0)finalY=curY;
+  // 3. Connected flood-fill at finalY to populate exact water body & wet banks
+  const wvis=new Uint8Array(M*M),q=[seedIdx];wvis[seedIdx]=1;
+  let head=0,filledCount=0;const maxFill=Math.round(lakeCells*1.55)+120;
+  while(head<q.length&&filledCount<maxFill){
+   const u=q[head++],uz=(u/M)|0,ux=u-uz*M,wx=ux*cell-5,wz=uz*cell-5;
+   const d=finalY-grid[u];
+   if(d>0){
+    const wi=u*4;
+    if(d>water[wi+1]){water[wi]=finalY;water[wi+1]=d;water[wi+2]=clamp(1-d/.025,0,1);globalMaxY=Math.max(globalMaxY,finalY);hasAny=true}
+    mod[wi+1]=Math.max(mod[wi+1],1);
+    markBox(wx-.1,wz-.1,wx+.1,wz+.1);filledCount++;
+    for(let k=0;k<4;k++){const v=u+dirs[k];if(v<0||v>=M*M||wvis[v])continue;const vz=(v/M)|0,vx=v-vz*M;if(Math.abs(vx-ux)+Math.abs(vz-uz)!=1)continue;
+     if(grid[v]<finalY){wvis[v]=1;q.push(v)}else if(grid[v]<finalY+.032){mod[v*4+1]=Math.max(mod[v*4+1],clamp(1-(grid[v]-finalY)/.032,0,1))}}
+   }}
+  // 4. Trace steepest-descent overflow leak stream if lake spilled!
+  const stream=[];
+  if(overflow&&spillIdx>=0){
+   let cur=spillIdx,seen=new Set([cur]);
+   for(let step=0;step<420;step++){
+    const cz=(cur/M)|0,cx=cur-cz*M,wx=cx*cell-5,wz=cz*cell-5;
+    if(step%3==0)stream.push({x:wx,z:wz});
+    // paint leak stream & carve delicate wet spillway channel
+    for(let oz=-1;oz<=1;oz++)for(let ox=-1;ox<=1;ox++){const nx=cx+ox,nz=cz+oz;if(nx<0||nx>=M||nz<0||nz>=M)continue;
+     const dist=Math.hypot(ox,oz),w=Math.max(0,1-dist/1.6),ni=nz*M+nx;
+     water[ni*4+3]=Math.max(water[ni*4+3],w);mod[ni*4+1]=Math.max(mod[ni*4+1],w*.92);
+     if(dist<1.1)grid[ni]=Math.min(grid[ni],grid[ni]-.008*w)}
+    markBox(wx-.08,wz-.08,wx+.08,wz+.08);
+    if(cx<=1||cx>=M-2||cz<=1||cz>=M-2)break;
+    let best=cur,bestH=grid[cur];
+    for(let oz=-1;oz<=1;oz++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oz)continue;const nx=cx+ox,nz=cz+oz,ni=nz*M+nx;if(seen.has(ni))continue;if(grid[ni]<bestH){bestH=grid[ni];best=ni}}
+    if(best==cur)break;seen.add(best);cur=best;
+   }}
+  L.waterY=finalY;L.overflow=overflow;L.spillAt=spillPos;L.area=filledCount*cell*cell;L.stream=stream;
+ }
+ // Store height deltas for GPU application on full n x n heightmap
+ for(let i=0;i<M*M;i++){const dh=grid[i]-orig[i];mod[i*4]=dh;mod[i*4+3]=Math.abs(dh)>1e-6||mod[i*4+1]>1e-4||mod[i*4+2]>1e-4?1:0}
+ // Apply deltas to CPU heightmap H (used by camera clamp & 2D minimap!)
+ const carvedH=new Float32Array(baseH.length);
+ for(let z=0;z<hn;z++)for(let x=0;x<hn;x++){const wx=x/(hn-1)*10-5,wz=z/(hn-1)*10-5,i=z*hn+x;carvedH[i]=baseH[i]+sampleGrid(grid,M,wx,wz)-sampleGrid(orig,M,wx,wz)}
+ return{M,mod,water,carvedH,maxY:globalMaxY,hasAny,bounds:[bX0,bZ0,bX1,bZ1]};
+}
+// ---------- renderer ----------
+const R=new THREE.WebGLRenderer({canvas:$('view'),preserveDrawingBuffer:true,powerPreference:'high-performance'});R.outputColorSpace=THREE.LinearSRGBColorSpace;
+const floatLin=!!R.extensions.has('OES_texture_float_linear');
+const nd=new Uint8Array(65536);for(let i=0;i<65536;i++)nd[i]=Math.random()*256;
+const nt=new THREE.DataTexture(nd,256,256,THREE.RedFormat);nt.wrapS=nt.wrapT=THREE.RepeatWrapping;nt.magFilter=nt.minFilter=THREE.LinearFilter;nt.needsUpdate=true;
+fftTex=new THREE.DataTexture(fftBuf,FN,FN,THREE.RGBAFormat,THREE.FloatType);fftTex.wrapS=fftTex.wrapT=THREE.RepeatWrapping;fftTex.magFilter=fftTex.minFilter=floatLin?THREE.LinearFilter:THREE.NearestFilter;updateFFTWaves(0);
+const U={};const u=(k,v)=>U[k]={value:v};u('map',null);u('nz',nt);u('waterMap',null);u('fftMap',fftTex);u('N',512);u('top',3);u('ro',new THREE.Vector3);u('cf',new THREE.Vector3);u('cr',new THREE.Vector3);u('cu',new THREE.Vector3);u('sd',new THREE.Vector3);u('res',new THREE.Vector2);u('jit',new THREE.Vector2);u('th',.3);u('shift',0);u('mode',0);
+u('hasWater',0);u('fftN',FN);u('fftLin',floatLin?1:0);u('lakeBounds',new THREE.Vector4(10,10,-10,-10));u('lakeMaxY',-10);u('showGround',1);
+const cols=['rock1','rock2','soil','scree','snowC','sun','sky','hazeC','waterCol'],nums=['snow','tree','snowAmt','strata','detail','crag','vscale','tiling','flatSky','haze','air','hazeH','base','mist','sunI','amb','shadow','waterClarity','waveAmp'];cols.forEach(k=>u(k,new THREE.Color));nums.forEach(k=>u(k,0));
+const vs='void main(){gl_Position=vec4(position,1.);}';
+const fs=`precision highp float;uniform sampler2D map,nz,waterMap,fftMap;uniform vec3 ro,cf,cr,cu,sd,${cols};uniform vec2 res,jit;uniform vec4 lakeBounds;uniform float N,top,th,shift,hasWater,fftN,fftLin,lakeMaxY,showGround,${nums};uniform int mode;
+vec3 data(vec2 p){vec2 q=p/10.+.5;vec3 d=texture2D(map,q).rgb;float o=max(max(abs(q.x-.5),abs(q.y-.5))-.5,0.);if(tiling>.5)d.r*=mix(1.,.65,smoothstep(0.,.5,o));else d=texture2D(map,clamp(q,0.,1.)).rgb*(1.-smoothstep(0.,.15,o));d.r*=vscale;return d;}
+vec4 waterAt(vec2 p){if(hasWater<.5)return vec4(0.);vec2 q=p/10.+.5;if(q.x<=.002||q.x>=.998||q.y<=.002||q.y>=.998)return vec4(0.);return texture2D(waterMap,q);}
+vec4 sampleFFT(vec2 uv){uv=fract(uv);if(fftLin>.5)return texture2D(fftMap,uv);vec2 p=uv*fftN-.5,f=fract(p),i=(floor(p)+.5)/fftN;float s=1./fftN;vec4 a=texture2D(fftMap,i),b=texture2D(fftMap,i+vec2(s,0.)),c=texture2D(fftMap,i+vec2(0.,s)),d=texture2D(fftMap,i+vec2(s,s));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+vec3 fftNormal(vec2 p,float dist,float depth){mat2 r1=mat2(.7986,.6018,-.6018,.7986),r2=mat2(.5299,-.8480,.8480,.5299);
+vec4 w1=sampleFFT(p*4.6),w2=sampleFFT(r1*p*12.9+vec2(.31,.73)),w3=sampleFFT(r2*p*27.0+vec2(.17,.59));
+float lod=mix(.25,1.,exp(-dist*.15));
+vec2 s=(w1.rg*.56+w2.rg*.30*lod+w3.rg*.14*lod*lod)*waveAmp*.052*smoothstep(0.,.018,depth);
+return normalize(vec3(-s.x,1.,-s.y));}
+float n2(vec2 p){return texture2D(nz,p/256.).r;}
+float rid(vec2 p){float v=1.-abs(n2(p)*2.-1.);return v*v;}
+float crags(vec2 p,float h){mat2 m=mat2(.8,.6,-.6,.8);vec2 q=m*p;
+float c=rid(q*11.)*.6+rid(m*q*27.+7.)*.28+rid(m*m*q*63.+19.)*.12;
+return h+(c-.55)*.05*crag*smoothstep(.15,1.3,max(h,0.)/max(vscale,.1))*min(vscale*1.6,1.);}
+float hgt(vec2 p){return crags(p,data(p).r);}
+float gap(vec3 p,float lim){float h=data(p.xz).r,g=p.y-h-.025*crag;return g>lim?g:p.y-crags(p.xz,h);}
+float tri(vec3 p,vec3 w){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*((w.x>0.?n2(p.zy)*w.x:0.)+(w.y>0.?n2(p.xz)*w.y:0.)+(w.z>0.?n2(p.xy)*w.z:0.));p=p*2.03+17.;a*=.5;}return s;}
+bool isFlatGround(vec2 p){float h=data(p).r;return h<=.014*max(vscale,.2)&&waterAt(p).g<=.0004;}
+float march(vec3 o,vec3 d,bool skipGround){float t=0.;float minHitT=0.;float h0=hgt(o.xz);bool tunneled=false;float bottomT=-1.;
+if(o.y>top){if(d.y>=0.)return -1.;t=(top-o.y)/d.y;}
+else if(o.y<0.){
+ if(d.y<=0.0005)return -1.;
+ if(skipGround){
+  // No top ground is visible: hide ground plane completely
+  float tPlane=(.004-o.y)/d.y;
+  if(tPlane>45.)return -1.;
+  t=max(tPlane,0.);
+  vec3 p0=o+d*t;
+  if(p0.y<hgt(p0.xz)){
+   tunneled=true;
+   bool seen=false;
+   for(int i=0;i<220;i++){t+=.012+t*.02;vec3 p=o+d*t;if(abs(p.x)<4.96&&abs(p.z)<4.96&&p.y>hgt(p.xz)+.015){seen=true;break;}if(t>45.||p.y>top)break;}
+   if(!seen)return -1.;
+  }
+  minHitT=t+.025;
+ } else {
+  // Top ground IS visible: always show the ground plane cleanly from underneath (zero stipple rings)
+  float tPlane=(-o.y)/d.y;
+  if(tPlane>45.)return -1.;
+  bottomT=max(tPlane,0.);
+  vec3 p0=o+d*bottomT;
+  if(hgt(p0.xz)<=.004)return bottomT;
+  // Directly under the mountain: exit upward to render the mountain above the solid ground plane
+  t=bottomT;tunneled=true;
+  bool seen=false,aboveTop=false;
+  for(int i=0;i<220;i++){t+=.012+t*.02;vec3 p=o+d*t;if(p.y>top){aboveTop=abs(p.x)<5.2&&abs(p.z)<5.2;break;}if(abs(p.x)<4.96&&abs(p.z)<4.96&&p.y>hgt(p.xz)+.015){seen=true;break;}if(t>45.)break;}
+  if(aboveTop)return -1.;
+  if(!seen)return bottomT;
+  minHitT=t+.025;
+ }
+}
+else if(o.y<h0){
+ if(o.y>=0.&&o.y>h0-.008){t=.0002;}
+ else{bool seen=false;for(int i=0;i<300;i++){t+=.005+t*.02;vec3 p=o+d*t;if(p.y>hgt(p.xz)+.008){seen=true;break;}if(t>45.)break;}if(!seen)return -1.;minHitT=t+.015;}
+}
+float last=t;
+for(int i=0;i<460;i++){vec3 p=o+d*t;float g=gap(p,.05);float eps=max(.00003,.0004*t);
+if(g<eps){
+ if(t>=minHitT){
+  float a=last,b=t;for(int j=0;j<7;j++){float m=(a+b)*.5;vec3 q=o+d*m;if(q.y<hgt(q.xz))b=m;else a=m;}
+  vec3 hp=o+d*b;
+  if(o.y<0.){
+   bool badFar=isFlatGround(hp.xz)||abs(hp.x)>4.96||abs(hp.z)>4.96||(tunneled&&dot(hp.xz,d.xz)>0.&&hp.y<.58*max(vscale,.2));
+   if(badFar)return skipGround?-1.:bottomT;
+  }
+  return b;
+ }
+}
+last=t;float ms=clamp(.00012+t*.002,.00012,.02);t+=max(g*.34,ms);if(p.y>top&&d.y>0.)return (o.y<0.&&!skipGround&&dot(p.xz,d.xz)>0.&&max(abs(p.x),abs(p.z))>5.2)?bottomT:-1.;if(t>45.)break;}return bottomT;}
+float marchRefl(vec3 o,vec3 d){float t=.01;for(int i=0;i<150;i++){vec3 p=o+d*t;float g=gap(p,.06);if(g<.0006*t+.0003)return t;t+=max(g*.40,.005+t*.005);if(t>35.||(p.y>top&&d.y>0.))break;}return -1.;}
+float marchWater(vec3 o,vec3 d,float tMax){if(hasWater<.5||d.y>=-.0005)return -1.;
+float wyMax=lakeMaxY*vscale+.01;if(o.y>wyMax&&d.y>=0.)return -1.;
+// XZ bounding box slab test
+vec2 invD=1./vec2(abs(d.x)<1e-6?1e-6:d.x,abs(d.z)<1e-6?1e-6:d.z);
+vec2 t0=(lakeBounds.xy-o.xz)*invD,t1=(lakeBounds.zw-o.xz)*invD;
+float ta=max(max(min(t0.x,t1.x),min(t0.y,t1.y)),.0005),tb=min(min(max(t0.x,t1.x),max(t0.y,t1.y)),min(tMax,42.));
+if(tb<=ta)return -1.;
+float stepT=max((tb-ta)/128.,.004);float lastT=ta;bool wasAbove=false;
+for(int i=0;i<130;i++){float t=ta+float(i)*stepT;if(t>tb)break;vec3 p=o+d*t;vec4 w=waterAt(p.xz);
+bool hasW=w.g>.0004;float wy=w.r*vscale;
+if(hasW&&p.y>=wy)wasAbove=true;
+if(hasW&&wasAbove&&p.y<wy){float a=lastT,b=t;for(int j=0;j<9;j++){float m=(a+b)*.5;vec3 q=o+d*m;vec4 wm=waterAt(q.xz);if(wm.g>.0004&&q.y<wm.r*vscale)b=m;else a=m;}return b;}
+if(!hasW)wasAbove=p.y>wyMax-.002;
+lastT=t;}
+return -1.;}
+float sunvis(vec3 p){float t=.03,v=1.;for(int i=0;i<90;i++){vec3 q=p+sd*t;float g=gap(q,max(.05,t*.035));v=min(v,g/(t*.035));if(v<0.||q.y>top||t>12.)break;t+=clamp(g*.5,.012+t*.01,.5);}return smoothstep(0.,1.,clamp(v,0.,1.));}
+float depth(float y,float dy,float t,float s){float a=exp(-(y+base)/s);return abs(dy)<1e-4?a*t:a*s/dy*(1.-exp(-dy*t/s));}
+vec3 airlight(vec3 d){float m=pow(max(dot(d,sd),0.),8.);return mix(sky,hazeC,clamp(haze*.3+.65,.65,.97))+sun*m*.35*min(haze,2.);}
+vec3 skyc(vec3 d){float y=max(d.y,0.);float thin=exp(-base/8.);float f=flatSky>.5?0.:exp(-y*7.5/max(.3,air*thin));vec3 c=mix(sky*mix(.55,1.,thin),airlight(d),f);
+float s=max(dot(d,sd),0.);return c+sun*(pow(s,2500.)*18.+pow(s,60.)*.15)*(1.-flatSky);}
+vec3 shadeTerrain(vec3 p,vec3 o,vec3 rd,float t,bool full){float e=clamp(t*.0012,.00018,min(.005,8./N));
+vec3 n=normalize(vec3(hgt(p.xz-vec2(e,0.))-hgt(p.xz+vec2(e,0.)),2.*e,hgt(p.xz-vec2(0.,e))-hgt(p.xz+vec2(0.,e))));
+vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;w=max(w-.004,0.);w/=w.x+w.y+w.z;float fr=28.;float k=tri(p*fr,w);vec2 h=vec2(.35,0.);
+vec3 g=vec3(tri((p+h.xyy/fr)*fr,w),tri((p+h.yxy/fr)*fr,w),tri((p+h.yyx/fr)*fr,w))-k;
+vec3 g2=vec3(tri((p+h.xyy/6.)*6.,w),tri((p+h.yxy/6.)*6.,w),tri((p+h.yyx/6.)*6.,w))-tri(p*6.,w);
+vec3 dat=data(p.xz);vec4 wm=waterAt(p.xz);float big=tri(p*2.3,w);
+float rocky=1.-smoothstep(.65,.88,n.y);
+vec3 nn=normalize(n-(g-n*dot(g,n))*detail*(1.2+rocky)-(g2-n*dot(g2,n))*detail*1.6*rocky);
+float band=n2(vec2((p.y+big*.25+p.x*.05)*38.,3.));
+vec3 alb=mix(rock1,rock2,clamp(smoothstep(.3,.7,big)+(band-.5)*strata*2.,0.,1.));alb*=.7+.6*k;
+float scr=max(dat.b,smoothstep(.55,.85,n.y)*.5);alb=mix(alb,scree*(.75+.5*k),scr*.8);
+float veg=(1.-smoothstep(tree-.25,tree+.2,p.y/vscale+(big-.5)*.7))*smoothstep(.55,.82,n.y+(k-.5)*.35)*(1.-clamp(wm.a*.9,0.,1.));alb=mix(alb,soil*(.45+1.1*n2(p.xz*90.)*k),veg);
+float sl=p.y/vscale-snow+(big-.5)*.8+(k-.5)*.35+dat.g*.25;float sn=smoothstep(-.08,.12,sl)*smoothstep(.55,.72,mix(n.y,nn.y,.45)+dat.g*.22+dat.b*.15+(snowAmt-1.)*.4)*clamp(snowAmt*2.,0.,1.)*(1.-clamp(wm.a,0.,1.));
+alb=mix(alb,snowC*.85,sn);nn=normalize(mix(nn,n,sn*.7));
+// Wet shoreline bank & overflow leak stream glistening rock
+if(hasWater>.5&&wm.a>.04){alb*=mix(1.,.46,wm.a);}
+if(full&&hasWater>.5&&wm.g<=.0003&&p.y<lakeMaxY*vscale+.05){vec4 wN=max(max(waterAt(p.xz+vec2(.025,0.)),waterAt(p.xz-vec2(.025,0.))),max(waterAt(p.xz+vec2(0.,.025)),waterAt(p.xz-vec2(0.,.025))));if(wN.g>.0005){float above=max(0.,p.y-wN.r*vscale);alb*=mix(.62,1.,smoothstep(0.,.035,above));}}
+float dif=max(dot(nn,sd),0.);
+if(full&&mode==5){float x=clamp(p.y/top,0.,1.);return (x<.3?mix(soil,scree,x/.3):x<.65?mix(scree,rock1,(x-.3)/.35):mix(rock1,snowC,(x-.65)/.35))*(.45+.7*dif);}
+float ao=1.;if(full){ao=0.;for(int i=0;i<8;i++){float a=float(i)*.785;float r=i%2==0?.07:.24;ao+=clamp((hgt(p.xz+vec2(cos(a),sin(a))*r)-p.y)/r,0.,1.);}ao=1.-ao/8.*.8;}
+float vis=full&&dif>0.&&shadow>0.?mix(1.,sunvis(p+n*.008),shadow):1.;
+if(mode==4)alb=vec3(.45);
+if(full&&mode==2)return vec3(dif*vis*.8+.2*ao);
+vec3 sunL=sun*sunI*smoothstep(-.02,.15,sd.y);sunL*=exp(-vec3(.04,.1,.22)*air*exp(-(p.y+base)/8.)/(sd.y+.12));
+vec3 c=alb*(sunL*dif*vis+amb*ao*(mix(sky,hazeC,.55)*.85*(.5+.5*nn.y)*.9+sunL*alb*.12*(1.-nn.y*.5)));
+if(hasWater>.5&&wm.a>.08){float sp=pow(max(dot(reflect(rd,nn),sd),0.),90.);float foam=smoothstep(.45,.9,n2(p.xz*65.)+wm.a*.45)*wm.a*.42;c=mix(c,vec3(.88,.93,.96)*(sunL*.5+amb*.5),foam)+sunL*sp*wm.a*.65;}
+float oy=max(o.y,0.),oR=depth(oy,rd.y,t,8.)*air,oM=depth(oy,rd.y,t,hazeH)*haze;
+float mi=depth(oy,rd.y,t,.22)*exp(base/.22)*mist*.12;
+vec3 bR=vec3(.0085,.0145,.027)*oR;float bM=.028*oM+mi;vec3 tr=exp(-bR-bM);
+vec3 sc=(bR*mix(sky,hazeC,.6)*1.05+bM*airlight(rd))/(bR+bM+1e-6);
+return c*tr+sc*(1.-tr);}
+void main(){vec2 ndc=((gl_FragCoord.xy+jit)/res)*2.-1.;ndc.x+=shift;vec3 rd=normalize(cf+cr*ndc.x*th*res.x/res.y+cu*ndc.y*th);
+vec4 camW=waterAt(ro.xz);bool inWater=hasWater>.5&&camW.g>.0005&&ro.y<camW.r*vscale;
+bool underGround=ro.y<0.&&!inWater&&showGround<.5;
+float t=march(ro,rd,underGround);
+float tW=(!inWater&&!underGround)?marchWater(ro,rd,t<0.?45.:t):-1.;
+if(tW>0.&&(t<0.||tW<t)){
+ vec3 pw=ro+rd*tW;vec4 wm=waterAt(pw.xz);float wy=wm.r*vscale;float bedH=hgt(pw.xz);float dW=max(.0001,wy-bedH);
+ vec3 nw=fftNormal(pw.xz,tW,dW);
+ if(mode==2){float foam=smoothstep(.008,0.,dW);float hat=step(.72,fract(gl_FragCoord.y/6.+nw.x*4.))*.18;gl_FragColor=vec4(vec3(mix(.92,.25,max(foam*.9,hat))),log(max(tW,.0001)));return;}
+ if(mode==5){vec3 wc=mix(vec3(.2,.72,.78),vec3(.06,.22,.45),clamp(dW*4.,0.,1.));gl_FragColor=vec4(wc,log(max(tW,.0001)));return;}
+ // Real raymarched mirror reflection of mountains, snow & sky
+ vec3 rv=reflect(rd,nw);if(rv.y<.003)rv=normalize(vec3(rv.x,.003,rv.z));
+ float tR=marchRefl(pw+vec3(0.,.005,0.),rv);
+ vec3 refl=tR<0.?skyc(rv):shadeTerrain(pw+vec3(0.,.005,0.)+rv*tR,pw,rv,tR,false);
+ // Refraction + submerged bed + Beer-Lambert alpine glacial absorption
+ vec3 sunL=sun*sunI*smoothstep(-.02,.15,sd.y);sunL*=exp(-vec3(.04,.1,.22)*air*exp(-(pw.y+base)/8.)/(sd.y+.12));
+ vec3 bedAlb=mix(scree,rock1,.58)*.55;
+ float bedVis=sunvis(vec3(pw.x,bedH+.005,pw.z));
+ float caus=.5+.5*sin(pw.x*75.+n2(pw.xz*55.)*6.28)*cos(pw.z*70.-n2(pw.xz*65.)*6.28);
+ caus=pow(caus,3.)*exp(-dW*18.)*bedVis*.35;
+ vec3 bedCol=bedAlb*(sunL*max(sd.y,.12)*mix(.35,1.,bedVis)+amb*mix(sky,hazeC,.55)*.52+sunL*caus);
+ float pathLen=clamp(dW/max(-rd.y,.24),0.,2.2);
+ vec3 sigma=(vec3(1.)-waterCol*.82)*26./max(waterClarity,.15);
+ vec3 att=exp(-sigma*pathLen);
+ // Subtle deep alpine scatter (rich dark teal-sapphire, never opaque neon cyan!)
+ vec3 inScat=waterCol*.38*(sunL*.12+amb*mix(sky,hazeC,.45)*.62)*(1.-att);
+ vec3 refr=bedCol*att+inScat;
+ if(mode==4){refr=vec3(.22);refl=mix(vec3(.55),refl,.55);}
+ // Schlick Fresnel tuned for calm glossy alpine mountain mirror + clear shallows
+ float ndv=clamp(dot(nw,-rd),0.,1.);
+ float F=clamp(.12+.88*pow(1.-ndv,3.2),0.,1.);
+ // Smooth shoreline fade so shallow edge melts cleanly into wet rock without white speckles
+ float edgeAlpha=smoothstep(0.,.012,dW);
+ F*=mix(.25,1.,edgeAlpha);
+ // Crisp gentle GGX sun specular sparkle across FFT wave crests (soft capped to avoid fireflies)
+ vec3 hv=normalize(sd-rd);float ndh=max(dot(nw,hv),0.),a=mix(.048,.095,clamp(waveAmp*.5,0.,1.)),a2=a*a;
+ float denom=ndh*ndh*(a2-1.)+1.;float D=a2/(3.14159*denom*denom+1e-6);
+ float specVis=shadow>0.?mix(1.,sunvis(pw+vec3(0.,.006,0.)),shadow):1.;
+ vec3 spec=sunL*min(D*F*.18,3.2)*max(sd.y,0.)*specVis*edgeAlpha;
+ vec3 c=mix(refr,refl,F)+spec;
+ // Wet shoreline blend right at 0..8mm depth
+ vec3 dryWet=bedAlb*.72*(sunL*max(sd.y,.12)*mix(.35,1.,bedVis)+amb*mix(sky,hazeC,.55)*.52);
+ c=mix(dryWet,c,smoothstep(0.,.005,dW));
+ // Aerial perspective haze
+ float oy=max(ro.y,0.),oR=depth(oy,rd.y,tW,8.)*air,oM=depth(oy,rd.y,tW,hazeH)*haze;
+ float mi=depth(oy,rd.y,tW,.22)*exp(base/.22)*mist*.12;
+ vec3 bR=vec3(.0085,.0145,.027)*oR;float bM=.028*oM+mi;vec3 tr=exp(-bR-bM);
+ vec3 sc=(bR*mix(sky,hazeC,.6)*1.05+bM*airlight(rd))/(bR+bM+1e-6);
+ gl_FragColor=vec4(c*tr+sc*(1.-tr),log(max(tW,.0001)));return;}
+if(t<0.){vec3 c=skyc(rd);if(inWater){c=mix(c,waterCol*.55,.55);}gl_FragColor=vec4(mode==2?vec3(1.):c,7.);return;}
+vec3 p=ro+rd*t;vec3 c=shadeTerrain(p,ro,rd,t,true);
+if(inWater){vec3 sigma=(vec3(1.)-waterCol*.85)*14./max(waterClarity,.15);vec3 att=exp(-sigma*min(t,1.5));c=c*att+waterCol*.38*amb*(1.-att);}
+// Smooth horizon fade near max raymarch distance so flat ground plane blends cleanly into atmospheric haze
+if(mode!=2&&mode!=5&&t>30.){c=mix(c,airlight(rd),smoothstep(30.,44.5,t));}
+gl_FragColor=vec4(c,log(max(t,.0001)));}`;
+const post=`uniform sampler2D A,B;uniform vec2 res,out_;uniform float exposure,thresh,ink;uniform int mode,ana;
+float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+vec3 grade(sampler2D T,vec2 q){vec4 s=texture2D(T,q);vec3 c=s.rgb*exposure;if(mode!=2&&mode!=5)c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);c=pow(max(c,0.),vec3(1./2.2));
+if(mode==1)return vec3(step(thresh,L(c))*.9+.05);
+if(mode==3)return vec3(floor(L(c)*4.99)/4.);
+if(mode==2){vec2 p=ink/res;vec4 a=texture2D(T,q+vec2(p.x,0.)),b=texture2D(T,q-vec2(p.x,0.)),d=texture2D(T,q+vec2(0.,p.y)),e=texture2D(T,q-vec2(0.,p.y));
+float edge=abs(a.a+b.a+d.a+e.a-4.*s.a);float cr=length(vec2(a.r-b.r,d.r-e.r));float line=max(smoothstep(.008,.03,edge),smoothstep(.16,.38,cr));
+vec2 f=q*out_;if(s.a<6.5){float v=s.r;if(v<.34)line=max(line,step(.68,fract((f.x+f.y)/6.))*.85);if(v<.21)line=max(line,step(.72,fract((f.x-f.y)/6.))*.8);}
+return mix(vec3(.95,.93,.88),vec3(.07),line);}return c;}
+void main(){vec2 q=gl_FragCoord.xy/out_;vec3 c=grade(A,q);if(ana==1){vec3 r=grade(B,q);c=vec3(L(c),r.g,r.b);}
+gl_FragColor=vec4(c,1.);}`;
+const cam0=new THREE.Camera(),quad=new THREE.PlaneGeometry(2,2),mk=m=>{const s=new THREE.Scene(),x=new THREE.Mesh(quad,m);x.frustumCulled=false;s.add(x);return s};
+const sm=new THREE.ShaderMaterial({uniforms:U,vertexShader:vs,fragmentShader:fs,depthTest:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.ConstantAlphaFactor,blendDst:THREE.OneMinusConstantAlphaFactor});
+const P={A:{value:null},B:{value:null},res:U.res,out_:{value:new THREE.Vector2},exposure:{value:1},thresh:{value:.35},ink:{value:1},mode:U.mode,ana:{value:0}};
+const scene=mk(sm),final=mk(new THREE.ShaderMaterial({uniforms:P,vertexShader:vs,fragmentShader:post}));
+const rt=()=>new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false}),TA=rt(),TB=rt();
+// ---------- camera ----------
+const C={yaw:-.35,pitch:-.12,dist:10,t:new THREE.Vector3(0,.65,0),pos:new THREE.Vector3},V=()=>new THREE.Vector3;
+const fwd=()=>V().set(Math.sin(C.yaw)*Math.cos(C.pitch),Math.sin(C.pitch),-Math.cos(C.yaw)*Math.cos(C.pitch));
+const rawGround=(x,z)=>{if(!H||Math.abs(x)>5||Math.abs(z)>5)return 0;return sampleGrid(H,HN,x,z)};
+const ground=(x,z)=>rawGround(x,z)*S.vscale;
+function place(){if(!fly)C.pos.copy(C.t).addScaledVector(fwd(),-C.dist);C.pos.y=Math.max(C.pos.y,fly?-1:ground(C.pos.x,C.pos.z)+.015);moving=performance.now();dirty();dome();if(fly)drawMap()}
+const shots={Hero:[-.35,-.04,9,1.4],Aerial:[.6,-.65,13,1],Summit:[-1.1,-.18,4,2.5],Valley:[.25,.13,7,1.6],'Top down':[0,-1.5,16,0]};
+for(const n in shots){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const s=shots[n];setFly(false);[C.yaw,C.pitch,C.dist]=s;C.t.set(0,s[3]*S.vscale,0);place()};$('shots').append(b)}
+let stored;try{stored=JSON.parse(localStorage.mtnShot||'null')}catch{}
+$('keep').onclick=()=>{stored={yaw:C.yaw,pitch:C.pitch,pos:C.pos.toArray(),fov:S.fov};try{localStorage.mtnShot=JSON.stringify(stored)}catch{}$('msg').textContent='Shot stored'};
+$('recall').onclick=()=>{if(!stored){$('msg').textContent='No shot stored yet';return}setFly(true);C.yaw=stored.yaw;C.pitch=stored.pitch;C.pos.fromArray(stored.pos);S.fov=stored.fov;inputs.fov();place()};
+function setFly(v){if(v==fly)return;fly=v;releaseKeys();if(!v)C.t.copy(C.pos).addScaledVector(fwd(),C.dist);$('fly').classList.toggle('on',v);drawMap()}
+$('fly').onclick=()=>{setFly(!fly);$('fly').blur();place()};$('ana').onclick=()=>{ana=!ana;$('ana').classList.toggle('on',ana);dirty()};
+const keys={},names={};let heldKey,repeatAt=0,flySpeed=1.2;
+const releaseKeys=()=>{for(const k in keys)keys[k]=0;repeatAt=0};
+onkeydown=e=>{if(/^(Escape|Control|Meta|Alt)/.test(e.key))releaseKeys();if(preview){if(e.key=='Escape'||(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();closeBranch();return}if(e.key=='Enter'&&e.target.tagName!='BUTTON'){addBranches();return}}
+ if(tool=='lake'&&lakeDraft.length&&!/INPUT|SELECT/.test(e.target.tagName)){if(e.key=='Escape'){lakeDraft=[];lakeHover=null;drawMap();$('msg').textContent='Lake cancelled';return}if(e.key=='Enter'&&lakeDraft.length>=3){finishLake();return}if(e.key=='Backspace'){e.preventDefault();lakeDraft.pop();drawMap();return}}
+ if((e.key=='Delete'||e.key=='Backspace')&&!/INPUT|SELECT/.test(e.target.tagName)&&(pickedLakes.size||pickedLakePts.size||picked.size)){e.preventDefault();deleteSelected();return}
+ if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k=='z'||k=='y'){e.preventDefault();k=='y'||e.shiftKey?travel(redos,undos):travel(undos,redos)}return}if(fly&&e.code=='Space'&&!e.target.closest?.('input,select,dialog')){e.preventDefault();e.target.blur?.()}if(!/INPUT|SELECT/.test(e.target.tagName)){keys[e.code]=1;names[e.code]=e.key.toLowerCase();heldKey=e.code;repeatAt=e.repeat?performance.now():0}};onkeyup=e=>{keys[e.code]=0;for(const c in names)if(names[c]==e.key.toLowerCase())keys[c]=0;if(e.key=='Meta'||e.key=='Control')releaseKeys();if(fly&&e.code=='Space'&&!e.target.closest?.('input,select,dialog'))e.preventDefault()};onblur=releaseKeys;document.addEventListener('visibilitychange',releaseKeys);addEventListener('focusin',releaseKeys);addEventListener('contextmenu',e=>{if(e.target!==$('view'))releaseKeys()});
+const view=$('view');let drag;
+view.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.button];view.setPointerCapture(e.pointerId)};view.onpointerup=view.onpointercancel=()=>drag=null;view.oncontextmenu=e=>e.preventDefault();
+view.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag[0]=e.clientX;drag[1]=e.clientY;
+ if(e.shiftKey&&!fly){S.az=Math.round((S.az+dx*.5+360)%360);S.el=Math.round(clamp(S.el-dy*.3,1,89));inputs.az();inputs.el();dirty();dome();return}
+ if(drag[2]==2&&!fly){const r=V().crossVectors(fwd(),V().set(0,1,0)).normalize(),up=V().crossVectors(r,fwd());C.t.addScaledVector(r,-dx*C.dist*.001).addScaledVector(up,dy*C.dist*.001)}else{C.yaw+=dx*.005;C.pitch=clamp(C.pitch-dy*.004,-1.5,fly?1.4:.5)}place()};
+view.onwheel=e=>{e.preventDefault();if(fly){flySpeed=clamp(flySpeed*Math.exp(-(e.deltaY||e.deltaX)*(e.deltaMode?33:1)*.0015),.05,10);$('msg').textContent=`Flight speed ${flySpeed.toFixed(2)} km/s`}else{C.dist=clamp(C.dist*Math.exp(e.deltaY*.001),.15,30);place()}};
+// ---------- sun dome ----------
+const sunDir=(a=S.az,e=S.el)=>{a*=Math.PI/180;e*=Math.PI/180;return V().set(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))};
+const dc=$('dome'),dg=dc.getContext('2d');
+function proj(d){const c=Math.cos(C.yaw),s=Math.sin(C.yaw),x=d.x*c+d.z*s,z=-d.x*s+d.z*c;return[150+x*115,125+z*60-d.y*95]}
+function dome(){if(!$('Light').classList.contains('on'))return;dg.clearRect(0,0,300,190);dg.lineWidth=1;const path=(f,col)=>{dg.strokeStyle=col;dg.beginPath();for(let a=0;a<=360;a+=6)dg.lineTo(...proj(f(a)));dg.stroke()};
+ for(const e of[0,30,60])path(a=>sunDir(a,e),e?'#404040':'#a0a0a0');for(const a of[0,45,90,135])path(t=>sunDir(a,t/2),'#404040');
+ const [x,y]=proj(sunDir());dg.strokeStyle=S.sun;dg.beginPath();dg.moveTo(150,125);dg.lineTo(x,y);dg.stroke();dg.fillStyle=S.sun;dg.fillRect(x-7,y-7,14,14);
+ dg.fillStyle='#e8702e';const m=proj(V());dg.beginPath();dg.moveTo(m[0]-22,m[1]+5);dg.lineTo(m[0],m[1]-22);dg.lineTo(m[0]+22,m[1]+5);dg.fill();dg.fillStyle='#a0a0a0';dg.fillText('North',...proj(sunDir(0,0)))}
+function aim(e){if(!e.buttons)return;const r=dc.getBoundingClientRect(),x=(e.clientX-r.left)*300/r.width,y=(e.clientY-r.top)*190/r.height;let best=1e9,A,E;
+ for(let a=0;a<360;a+=2)for(let el=1;el<90;el+=2){const p=proj(sunDir(a,el)),c=Math.hypot(p[0]-x,p[1]-y)+Math.abs(((a-S.az+540)%360)-180)*.04;if(c<best){best=c;A=a;E=el}}S.az=A;S.el=E;inputs.az();inputs.el();dirty();dome()}
+dc.onpointerdown=e=>{dc.setPointerCapture(e.pointerId);aim(e)};dc.onpointermove=aim;
+// ---------- ridge & lake editor ----------
+const map=$('map'),mg=map.getContext('2d'),base=document.createElement('canvas');
+function drawBase(){base.width=base.height=512;const g=base.getContext('2d'),im=g.createImageData(512,512),st=HN/512,off=Math.max(1,HN>>9)*(HN+1);for(let y=0,i=0;y<512;y++)for(let x=0;x<512;x++,i++){const j=(y*st|0)*HN+(x*st|0),v=clamp(90+(H[j]-(H[j+off]??H[j]))*2200,30,200)*.6+Math.max(0,H[j])/maxH*110;
+ let r=v,gr=v,b=v;if(waterData&&waterM){const wx=x/511*10-5,wz=y/511*10-5,ix=clamp(Math.round((wx+5)/10*(waterM-1)),0,waterM-1),iz=clamp(Math.round((wz+5)/10*(waterM-1)),0,waterM-1),wi=(iz*waterM+ix)*4;
+  if(waterData[wi+1]>0.0004){const t=clamp(waterData[wi+1]*4.5,0,1);r=mix(r,34-t*16,.78);gr=mix(gr,145-t*55,.78);b=mix(b,175-t*30,.78)}else if(waterData[wi+3]>.08){r=mix(r,65,.55);gr=mix(gr,165,.55);b=mix(b,200,.55)}}
+ im.data.set([r,gr,b,255],i*4)}g.putImageData(im,0,0)}
+const m2=p=>[(p.x+5)*51.2,(p.z+5)*51.2];
+function drawMap(){mg.drawImage(base,0,0,512,512);
+ // Draw saved lakes (rough bounds dashed outline so eroded organic shoreline from base canvas shines through!)
+ for(const L of lakes){if(!L.pts||L.pts.length<3)continue;const sel=pickedLakes.has(L);
+  mg.beginPath();L.pts.forEach((p,i)=>i?mg.lineTo(...m2(p)):mg.moveTo(...m2(p)));mg.closePath();
+  if(sel){mg.fillStyle='rgba(232,112,46,0.08)';mg.fill()}
+  mg.setLineDash(sel?[]:[6,4]);
+  mg.strokeStyle=sel?'rgba(232,112,46,0.9)':'rgba(126,232,255,0.55)';mg.lineWidth=sel?2:1.5;mg.stroke();mg.setLineDash([]);
+  if(L.stream?.length>1){mg.strokeStyle='#7ee8ff';mg.lineWidth=2;mg.setLineDash([4,3]);mg.beginPath();L.stream.forEach((p,i)=>i?mg.lineTo(...m2(p)):mg.moveTo(...m2(p)));mg.stroke();mg.setLineDash([])}
+  if(L.spillAt){const [sx,sy]=m2(L.spillAt);mg.strokeStyle='#fff';mg.lineWidth=2;mg.beginPath();mg.arc(sx,sy,5,0,Math.PI*2);mg.stroke()}
+  if(tool=='select'||tool=='lake'||sel){L.pts.forEach(p=>{const [x,y]=m2(p),r=pickedLakePts.has(p)?8:4;mg.fillStyle=pickedLakePts.has(p)?'#fff':sel?'#e8702e':'#4cd2eb';mg.fillRect(x-r,y-r,r*2,r*2)})}}
+ // Draw ridges
+ splines.forEach((s,i)=>{mg.strokeStyle=mg.fillStyle=i==cur?'#e8702e':'#6fc3d6';mg.lineWidth=3;mg.beginPath();s.forEach(p=>mg.lineTo(...m2(p)));mg.stroke();s.forEach(p=>{const [x,y]=m2(p),r=picked.has(p)?9:s[0].b?4:6;mg.fillRect(x-r,y-r,r*2,r*2)})});
+ // Draw active lake polygon draft
+ if(lakeDraft.length){mg.beginPath();lakeDraft.forEach((p,i)=>i?mg.lineTo(...m2(p)):mg.moveTo(...m2(p)));if(lakeHover)mg.lineTo(...m2(lakeHover));mg.closePath();mg.fillStyle='rgba(76,210,235,0.22)';mg.fill();
+  mg.strokeStyle='#4cd2eb';mg.lineWidth=2.5;mg.beginPath();lakeDraft.forEach((p,i)=>i?mg.lineTo(...m2(p)):mg.moveTo(...m2(p)));mg.stroke();
+  if(lakeHover){mg.setLineDash([6,4]);mg.strokeStyle='#fff';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(...m2(lakeDraft.at(-1)));mg.lineTo(...m2(lakeHover));mg.lineTo(...m2(lakeDraft[0]));mg.stroke();mg.setLineDash([])}
+  lakeDraft.forEach((p,i)=>{const [x,y]=m2(p),close=!i&&lakeDraft.length>=3&&lakeHover&&Math.hypot(lakeHover.x-p.x,lakeHover.z-p.z)<.28;mg.fillStyle=close?'#e8702e':'#fff';const r=close?8:5;mg.fillRect(x-r,y-r,r*2,r*2)})}
+ if(preview)for(const [c,w,dash] of [['#111',6,[]],['#fff',3,[9,6]]]){mg.strokeStyle=c;mg.lineWidth=w;mg.setLineDash(dash);preview.forEach(s=>{mg.beginPath();s.forEach(p=>mg.lineTo(...m2(p)));mg.stroke()});mg.setLineDash([])}
+ if(fly){
+  const [rawX,rawY]=m2(C.pos),cx=clamp(rawX,10,502),cy=clamp(rawY,10,502),r=9;
+  mg.save();mg.lineCap='square';
+  mg.strokeStyle='rgba(0,0,0,0.75)';mg.lineWidth=4;
+  mg.beginPath();mg.moveTo(cx-r,cy);mg.lineTo(cx-3,cy);mg.moveTo(cx+3,cy);mg.lineTo(cx+r,cy);mg.moveTo(cx,cy-r);mg.lineTo(cx,cy-3);mg.moveTo(cx,cy+3);mg.lineTo(cx,cy+r);mg.stroke();
+  mg.strokeStyle='#ff3b30';mg.lineWidth=2;
+  mg.beginPath();mg.moveTo(cx-r,cy);mg.lineTo(cx-3,cy);mg.moveTo(cx+3,cy);mg.lineTo(cx+r,cy);mg.moveTo(cx,cy-r);mg.lineTo(cx,cy-3);mg.moveTo(cx,cy+3);mg.lineTo(cx,cy+r);mg.stroke();
+  mg.fillStyle='#ff3b30';mg.beginPath();mg.arc(cx,cy,2,0,Math.PI*2);mg.fill();
+  mg.restore()}}
+const at=e=>{const r=map.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*10-5,z:(e.clientY-r.top)/r.height*10-5}};
+const hit=p=>{for(let i=0;i<splines.length;i++)for(const q of splines[i])if(Math.hypot(q.x-p.x,q.z-p.z)<.22)return[i,q]};
+const hitLakePt=p=>{for(const L of lakes)for(const q of L.pts)if(Math.hypot(q.x-p.x,q.z-p.z)<.24)return[L,q]};
+const hitLakePoly=p=>{for(let i=lakes.length-1;i>=0;i--)if(lakes[i].pts.length>=3&&pointInPoly(p.x,p.z,lakes[i].pts))return lakes[i]};
+let picked=new Set,held,heldLakePts=null,box,before,changed,tool='draw',last2,wheelAt=0,preview=null,brRidges=[];
+const GEN=['seed','width','sharp','spurs','warp','rough','drops','talus','vscale'],undos=[],redos=[];
+const snap=gen=>({s:JSON.stringify(splines),l:JSON.stringify(lakes.map(L=>({pts:L.pts,depth:L.depth,fillOffset:L.fillOffset,shore:L.shore,erosion:L.erosion,seed:L.seed}))),cur,g:gen?Object.fromEntries(GEN.map(k=>[k,S[k]])):null});
+function remember(state){undos.push(state);if(undos.length>100)undos.shift();redos.length=0}
+ function travel(from,to){if(held||box||last2)return;const e=from.pop();if(!e){$('msg').textContent=from==undos?'Nothing to undo':'Nothing to redo';return}
+ const sameSplines=e.s===JSON.stringify(splines)&&!e.g;
+ to.push(snap(e.g));splines=JSON.parse(e.s);lakes=e.l?JSON.parse(e.l).map(L=>({...L,waterY:0,overflow:false,spillAt:null,area:0,stream:[]})):[];cur=e.cur;if(e.g){Object.assign(S,e.g);Object.values(inputs).forEach(f=>f())}picked.clear();pickedLakes.clear();pickedLakePts.clear();lakeDraft=[];showPt();drawMap();sameSplines?laterLakes():later()}
+function finishLake(){if(lakeDraft.length<3){lakeDraft=[];drawMap();return}remember(snap());const L={pts:lakeDraft.map(p=>({x:clamp(p.x,-4.6,4.6),z:clamp(p.z,-4.6,4.6)})),depth:.18,fillOffset:0,shore:.35,erosion:.78,seed:(Math.random()*9999)|0,waterY:0,overflow:false,spillAt:null,area:0,stream:[]};
+ lakes.push(L);lakeDraft=[];lakeHover=null;picked.clear();pickedLakePts.clear();pickedLakes=new Set([L]);showPt();drawMap();laterLakes();$('msg').textContent='Lake added — eroding shoreline & solving water level'}
+function deleteSelected(){let did=false,onlyLakes=pickedLakes.size>0&&!picked.size;remember(snap());
+ if(pickedLakes.size){lakes=lakes.filter(L=>!pickedLakes.has(L));pickedLakes.clear();pickedLakePts.clear();did=true}
+ else if(pickedLakePts.size){onlyLakes=!picked.size;const next=[];for(const L of lakes){const keep=L.pts.filter(p=>!pickedLakePts.has(p));if(keep.length>=3){L.pts=keep;next.push(L)}else did=true}if(next.length!=lakes.length||pickedLakePts.size)did=true;lakes=next;pickedLakePts.clear()}
+ if(picked.size){const next=[];for(const s of splines){const keep=s.filter(p=>!picked.has(p));if(keep.length)next.push(keep);did=true}splines=next;cur=Math.min(cur,Math.max(0,splines.length-1));picked.clear()}
+ if(did){showPt();drawMap();onlyLakes?laterLakes():later();$('msg').textContent='Deleted selection (Ctrl+Z to undo)'}}
+function showPt(){syncBranch();const boxEl=$('pt');boxEl.innerHTML='';
+ if(pickedLakes.size){const L=[...pickedLakes][0];
+  const info=document.createElement('p');
+  if(L.area>0){info.textContent=`Water level: ${(L.waterY*S.vscale).toFixed(2)} km · ${L.overflow?'Overflowing & leaking':'Contained basin'}`}else{info.textContent='Build mountain to sculpt basin & fill lake.'}
+  boxEl.append(info);
+  const mkR=(title,desc,min,max,step,get,set)=>{const l=document.createElement('label');l.innerHTML=`<span title="${desc}">${title}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${get()}"><output>${(+get()).toFixed(2)}</output>`;const[,i,o]=l.children;let armed=true;i.oninput=()=>{if(armed){remember(snap());armed=false}set(+i.value);o.textContent=(+i.value).toFixed(2);laterLakes()};i.onchange=()=>armed=true;boxEl.append(l)};
+  mkR('Lake depth km','How deeply to dig the lake floor.',.04,.75,.02,()=>L.depth??.18,v=>pickedLakes.forEach(k=>k.depth=v));
+  mkR('Fill level ±','Raise or lower target water level. Above a low rim notch, water overflows and leaks.',-.22,.22,.01,()=>L.fillOffset??0,v=>pickedLakes.forEach(k=>k.fillOffset=v));
+  mkR('Shore blend km','Width of terrain flattening around the lake shore.',.1,.9,.05,()=>L.shore??.35,v=>pickedLakes.forEach(k=>k.shore=v));
+  mkR('Shore erosion','Randomness and ruggedness of bays, coves, and headlands inside the rough polygon bounds.',0,1.4,.05,()=>L.erosion??.78,v=>pickedLakes.forEach(k=>k.erosion=v));
+  const row=document.createElement('div');row.className='row';
+  const reroll=document.createElement('button');reroll.textContent='Randomize shore';reroll.onclick=()=>{remember(snap());pickedLakes.forEach(k=>k.seed=(Math.random()*9999)|0);laterLakes()};
+  const del=document.createElement('button');del.textContent='Delete lake';del.onclick=deleteSelected;row.append(reroll,del);boxEl.append(row);
+  return}
+ if(pickedLakePts.size){const row=document.createElement('div');row.className='row';const del=document.createElement('button');del.textContent='Delete vertex';del.onclick=deleteSelected;row.append(del);boxEl.append(row);return}
+ if(!picked.size)return;const pts=[...picked],avg=()=>pts.reduce((a,p)=>a+p.h,0)/pts.length,l=document.createElement('label');
+ l.innerHTML=`<span title="Raises or lowers all selected points together">${pts.length>1?pts.length+' points, km':'Point height km'}</span><input type="range" min="0.1" max="4.5" step="0.05" value="${avg()}"><output>${avg().toFixed(2)}</output>`;
+ const [,i,o]=l.children;let armed=true;i.oninput=()=>{if(armed){remember(snap());armed=false}const d=+i.value-avg();pts.forEach(p=>p.h=clamp(p.h+d,.1,4.5));o.textContent=avg().toFixed(2);later()};i.onchange=()=>armed=true;boxEl.append(l);
+ const row=document.createElement('div');row.className='row';const del=document.createElement('button');del.textContent='Delete point'+(pts.length>1?'s':'');del.onclick=deleteSelected;row.append(del);boxEl.append(row)}
+const HINTS={select:'Click a ridge point or lake, shift-click to add, drag a box, or double-click a whole ridge or lake. Press Delete to remove.',draw:'Click to extend the orange ridge. Drag points to move. Scroll on a point to raise or lower it.',lake:'Trace rough outer bounds for a lake. Double-click to complete.',erase:'Drag across ridge lines or lake edges to remove them.'};
+function setTool(t){closeBranch();tool=t;held=heldLakePts=box=last2=null;if(t!='lake')lakeDraft=[];lakeHover=null;if(t!='select'){picked.clear();pickedLakes.clear();pickedLakePts.clear()}for(const [id,n] of [['tSel','select'],['tDraw','draw'],['tLake','lake'],['tErase','erase']])$(id).classList.toggle('on',t==n);$('hint').textContent=HINTS[t];showPt();drawMap()}
+function near(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t)}
+function touches(a,b,c,d){const side=(p,q,r)=>(q.x-p.x)*(r.z-p.z)-(q.z-p.z)*(r.x-p.x);return side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0||Math.min(near(a,c,d),near(b,c,d),near(c,a,b),near(d,a,b))<.14}
+let lakeChanged=false;
+function erase(a,b){const out=[];let did=false;for(const s of splines){if(s.length<2){if(s.length&&near(s[0],a,b)<.2)did=true;else if(s.length)out.push(s);continue}
+ let part=[s[0]];for(let i=1;i<s.length;i++){if(touches(a,b,s[i-1],s[i])){did=true;if(part.length>1)out.push(part);part=[]}part.push(s[i])}if(part.length>1)out.push(part)}
+ if(did){splines=out;cur=out.length;changed=true}
+ const keepL=[];let didL=false;for(const L of lakes){let hitE=pointInPoly(b.x,b.z,L.pts);if(!hitE)for(let i=0,j=L.pts.length-1;i<L.pts.length;j=i++)if(touches(a,b,L.pts[j],L.pts[i])){hitE=true;break}if(hitE){didL=true;pickedLakes.delete(L)}else keepL.push(L)}
+ if(didL){lakes=keepL;lakeChanged=true}}
+function eraseAt(p){erase(last2||p,p);last2=p;drawMap();const [x,y]=m2(p);mg.strokeStyle='#fff';mg.lineWidth=2;mg.strokeRect(x-7,y-7,14,14)}
+map.onpointerdown=e=>{if(e.button)return;if(preview){$('msg').textContent='Add or cancel the branches first';return}const p=at(e);map.setPointerCapture(e.pointerId);changed=false;lakeChanged=false;before=snap();
+ if(tool=='erase'){last2=null;eraseAt(p);return}
+ if(tool=='lake'){if(lakeDraft.length>=3&&Math.hypot(p.x-lakeDraft[0].x,p.z-lakeDraft[0].z)<.28){finishLake();return}
+  if(!lakeDraft.length||Math.hypot(p.x-lakeDraft.at(-1).x,p.z-lakeDraft.at(-1).z)>.14){lakeDraft.push({x:clamp(p.x,-4.6,4.6),z:clamp(p.z,-4.6,4.6)})}drawMap();return}
+ const f=hit(p),flp=tool=='select'?hitLakePt(p):null,fl=tool=='select'?hitLakePoly(p):null;
+ if(tool=='select'){
+  if(flp){const [L,q]=flp;if(!e.shiftKey){picked.clear();pickedLakes.clear()}if(e.shiftKey){pickedLakePts.has(q)?pickedLakePts.delete(q):pickedLakePts.add(q)}else if(!pickedLakePts.has(q))pickedLakePts=new Set([q]);if(pickedLakePts.has(q))heldLakePts={from:p}}
+  else if(f){const [i,q]=f;cur=i;if(!e.shiftKey){pickedLakes.clear();pickedLakePts.clear()}if(e.shiftKey){picked.has(q)?picked.delete(q):picked.add(q)}else if(!picked.has(q))picked=new Set([q]);if(picked.has(q))held={q,from:p}}
+  else if(fl){if(!e.shiftKey){picked.clear();pickedLakePts.clear()}if(e.shiftKey){pickedLakes.has(fl)?pickedLakes.delete(fl):pickedLakes.add(fl)}else pickedLakes=new Set([fl]);if(pickedLakes.has(fl))heldLakePts={from:p,whole:true}}
+  else{if(!e.shiftKey){picked.clear();pickedLakes.clear();pickedLakePts.clear()}box={a:p,b:p}}
+ }
+ else{let q;if(f){[cur,q]=f}else{if(!splines[cur])splines[cur=splines.length]=[];q={x:p.x,z:p.z,h:splines[cur].at(-1)?.h??2};splines[cur].push(q);changed=true}picked=new Set([q]);held={q,from:p}}
+ showPt();drawMap()};
+map.onpointermove=e=>{const p=at(e);if(tool=='lake'){lakeHover=p;drawMap();return}if(tool=='erase'){if(last2)eraseAt(p);return}
+ if(box){box.b=p;drawMap();const [x,y]=m2(box.a),[X,Y]=m2(p);mg.strokeStyle='#fff';mg.lineWidth=2;mg.strokeRect(x,y,X-x,Y-y);return}
+ if(heldLakePts){const dx=p.x-heldLakePts.from.x,dz=p.z-heldLakePts.from.z;if(!dx&&!dz)return;heldLakePts.from=p;
+  if(heldLakePts.whole){for(const L of pickedLakes)for(const q of L.pts){q.x=clamp(q.x+dx,-4.6,4.6);q.z=clamp(q.z+dz,-4.6,4.6)}}
+  else{for(const q of pickedLakePts){q.x=clamp(q.x+dx,-4.6,4.6);q.z=clamp(q.z+dz,-4.6,4.6)}}lakeChanged=true;drawMap();return}
+ if(!held)return;const dx=p.x-held.from.x,dz=p.z-held.from.z;if(!dx&&!dz)return;held.from=p;for(const q of picked){q.x=clamp(q.x+dx,-4.8,4.8);q.z=clamp(q.z+dz,-4.8,4.8)}changed=true;drawMap()};
+map.onpointerup=map.onpointercancel=()=>{if(box){const {a,b}=box,inside=(v,m,n)=>v>=Math.min(m,n)&&v<=Math.max(m,n);splines.flat().forEach(q=>{if(inside(q.x,a.x,b.x)&&inside(q.z,a.z,b.z))picked.add(q)});lakes.forEach(L=>{if(L.pts.some(q=>inside(q.x,a.x,b.x)&&inside(q.z,a.z,b.z)))pickedLakes.add(L)});showPt()}
+ held=heldLakePts=box=last2=null;drawMap();if(changed||lakeChanged){remember(before);changed?later():laterLakes()}changed=false;lakeChanged=false};
+map.ondblclick=e=>{const p=at(e);if(preview)return;
+ if(tool=='lake'){if(lakeDraft.length>=3)finishLake();return}
+ if(tool!='select')return;const f=hit(p);if(f){cur=f[0];pickedLakes.clear();pickedLakePts.clear();picked=new Set(splines[cur]);showPt();drawMap();return}
+ const fl=hitLakePoly(p);if(fl){picked.clear();pickedLakePts.clear();pickedLakes=new Set([fl]);showPt();drawMap()}};
+map.onwheel=e=>{const f=hit(at(e));if(tool=='erase'||tool=='lake'||!f||preview)return;e.preventDefault();if(e.timeStamp-wheelAt>500)remember(snap());wheelAt=e.timeStamp;cur=f[0];if(!picked.has(f[1]))picked=new Set([f[1]]);
+ picked.forEach(q=>q.h=clamp(q.h-Math.sign(e.deltaY)*.1,.1,4.5));showPt();drawMap();later()};
+$('tSel').onclick=()=>setTool('select');$('tDraw').onclick=()=>setTool('draw');$('tLake').onclick=()=>setTool('lake');$('tErase').onclick=()=>setTool('erase');$('hint').textContent=HINTS.draw;
+$('newS').onclick=()=>{setTool('draw');if(splines.at(-1)?.length!==0)splines.push([]);cur=splines.length-1;drawMap();$('msg').textContent='Click the map to draw the new ridge'};
+const ask=$('ask');$('rand').onclick=()=>{ask.returnValue='no';ask.showModal()};
+ask.onclose=()=>{if(ask.returnValue!='yes')return;closeBranch();const r=(a,b)=>+(a+Math.random()*(b-a)).toFixed(2);remember(snap(true));
+ Object.assign(S,{seed:1+Math.random()*998|0,width:r(.9,2.2),sharp:r(1.3,2.4),spurs:r(.5,1.5),warp:r(.15,.6),rough:r(.3,.9),drops:Math.round(r(8,28))*10,talus:r(.9,1.8),vscale:r(.35,.7)});
+ splines=Array.from({length:2+Math.random()*4|0},(_,n)=>{let x=n?r(-3,3):r(-1,1),z=n?r(-3,3):r(-1,1),a=r(0,6.28);const top=n?r(1,2.8):r(2.8,3.8),len=r(3,6)|0,line=[];
+  for(let i=0;i<len;i++){line.push({x,z,h:top*r(.55,1)});a+=r(-.8,.8);x=clamp(x+Math.cos(a)*r(.7,1.6),-4.5,4.5);z=clamp(z+Math.sin(a)*r(.7,1.6),-4.5,4.5)}return line});
+ lakes=[];lakeDraft=[];pickedLakes.clear();pickedLakePts.clear();cur=0;picked.clear();Object.values(inputs).forEach(f=>f());showPt();build()};
+// ---------- branch ridge ----------
+Object.assign(S,{bspace:.7,bslide:30,bangle:65,bjitter:18,blen:1.8,bvar:30,bmeander:.4,bsub:0,bcurve:1.1,btip:22,bside:0,bseed:1});
+Object.assign(DESC,{bspace:'Distance along the ridge between one branch and the next.',bslide:'Slides every branch along the ridge without changing the spacing.',bsub:'Add two small offshoots to each branch.',bangle:'Angle from the ridge, leaning downhill. 90 is square to the ridge.',bjitter:'How far each branch may stray from that angle, either way.',blen:'Typical branch length. Branches from higher ground grow longer.',bvar:'How much lengths differ from one another.',bmeander:'How crooked each branch is.',bcurve:'Above 1 gives a hollow slope that drops early. Below 1 stays high, then drops.',btip:'Height at the branch tip, as a share of the height where it leaves the ridge.'});
+[['bPlace','bspace','Spacing km',.25,2,.05],['bPlace','bslide','Slide %',0,100,1],['bShape','bangle','Angle °',20,90,1],['bShape','bjitter','Random ± °',0,60,1],['bShape','blen','Length km',.3,4,.1],['bShape','bvar','Length vary %',0,80,5],['bShape','bmeander','Meander',0,1,.05],['bShape','bsub','Sub-branches','bool'],['bProf','bcurve','Slope curve',.4,3,.05],['bProf','btip','Tip height %',5,80,1]]
+ .forEach(([box,...a])=>a[2]=='bool'?ctl(box,a[0],a[1],'bool',0,0,refreshBranch):ctl(box,...a,refreshBranch));
+const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const fall=t=>S.btip/100+(1-S.btip/100)*(1-t)**S.bcurve;
+const branchRidges=()=>splines.filter(s=>s.length>1&&s.some(p=>picked.has(p)));
+function syncBranch(){const on=branchRidges().length>0,b=$('branch');b.setAttribute('aria-disabled',!on);b.title=on?'Grow side ridges off the selected ridge':'Not available yet: select a point on a ridge with at least two points (Select tool)'}
+function grow(root,dx,dz,len,r){return[0,1,2,3].map(i=>{const t=i/3,w=i?(r()-.5)*len*S.bmeander*.4:0;return{x:clamp(root.x+dx*len*t-dz*w,-4.8,4.8),z:clamp(root.z+dz*len*t+dx*w,-4.8,4.8),h:clamp(root.h*fall(t),.1,4.5),b:1}})}
+function makeBranches(){const out=[];brRidges.forEach((s,n)=>{const path=[s[0]];for(let i=0;i<s.length-1;i++)for(let j=1;j<=8;j++)path.push(curve(s,i,j/8));
+ const len=[0];for(let i=1;i<path.length;i++)len.push(len[i-1]+Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z));
+ const total=len.at(-1),top=Math.max(...path.map(q=>q.h));
+ for(let k=0,i=1;;k++){const at=(k+S.bslide/100)*S.bspace+.1;if(at>total-.05)break;while(len[i]<at)i++;
+  const p=path[i-1],q=path[i],step=len[i]-len[i-1]||1,f=(at-len[i-1])/step,root={x:mix(p.x,q.x,f),z:mix(p.z,q.z,f),h:mix(p.h,q.h,f)};
+  const down=q.h<=p.h?1:-1,tx=(q.x-p.x)/step,tz=(q.z-p.z)/step,r=rng(S.bseed*7919+n*613+k),side=S.bside||(k%2?1:-1);
+  const a=clamp(S.bangle+(r()*2-1)*S.bjitter,5,175)*Math.PI/180,dx=tx*down*Math.cos(a)-tz*side*Math.sin(a),dz=tz*down*Math.cos(a)+tx*side*Math.sin(a);
+  const l=S.blen*(1+(r()*2-1)*S.bvar/100)*(.45+.55*root.h/top),main=grow(root,dx,dz,l,r);out.push(main);
+  if(S.bsub)for(const [j,turn] of [[1,.85],[2,-.85]]){const c=Math.cos(turn),sn=Math.sin(turn);out.push(grow(main[j],dx*c-dz*sn,dx*sn+dz*c,l*(.5-j*.1),r))}}});return out}
+function refreshBranch(){if(!preview)return;preview=makeBranches();const n=preview.length;$('bInfo').textContent=n+(n==1?' branch':' branches');$('bYes').textContent='Add '+n;$('bYes').setAttribute('aria-disabled',!n);
+ const g=$('bGraph').getContext('2d');g.clearRect(0,0,268,60);g.beginPath();g.moveTo(4,56);for(let i=0;i<=40;i++)g.lineTo(4+i*6.5,56-fall(i/40)*50);g.lineTo(264,56);g.closePath();g.fillStyle='#404040';g.fill();g.strokeStyle='#e8702e';g.lineWidth=2;g.stroke();drawMap()}
+function openBranch(){brRidges=branchRidges();if(!brRidges.length){$('msg').textContent=$('branch').title;return}preview=[];$('br').hidden=false;$('pt').hidden=true;$('hint').textContent='Dashed lines preview the new branches. Adjust them in the Branch ridge panel, then add or cancel.';refreshBranch()}
+function closeBranch(){if(!preview)return;preview=null;$('br').hidden=true;$('pt').hidden=false;$('hint').textContent=HINTS[tool];drawMap()}
+function addBranches(){if(!preview?.length)return;const add=preview;remember(snap());splines.push(...add);closeBranch();later();$('msg').textContent='Added '+add.length+' branches. Ctrl+Z removes them.'}
+$('branch').onclick=()=>preview?closeBranch():openBranch();$('bYes').onclick=addBranches;$('bNo').onclick=$('bX').onclick=closeBranch;
+$('bNew').onclick=()=>{S.bseed++;refreshBranch()};
+$('bSides').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.bside=+b.dataset.v;[...$('bSides').children].forEach(c=>c.classList.toggle('on',c==b));refreshBranch()};
+{const box=$('br'),bar=box.querySelector('.bar');let from;bar.onpointerdown=e=>{if(e.target.closest('button'))return;const r=box.getBoundingClientRect();from=[e.clientX-r.left,e.clientY-r.top];bar.setPointerCapture(e.pointerId)};
+ bar.onpointermove=e=>{if(!from)return;box.style.left=clamp(e.clientX-from[0],0,innerWidth-box.offsetWidth)+'px';box.style.top=clamp(e.clientY-from[1],0,innerHeight-60)+'px';box.style.right='auto'};bar.onpointerup=bar.onpointercancel=()=>from=null}
+syncBranch();
+// ---------- time of day ----------
+const SKY=[[-6,'#d8603a','#1d2a4a','#6d5a78',.8,1.4],[6,'#ffab68','#48679c','#e3ae92',3.3,1.1],[25,'#ffe9ce','#346fa6','#b5cbdd',3.3,1],[75,'#fff6ec','#2c68a3','#b0cbe0',3.1,1]];
+$('tod').oninput=e=>{const t=+e.target.value,el=Math.round(-4+72*Math.sin(Math.PI*(t-5)/14));let i=0;while(i<2&&el>SKY[i+1][0])i++;
+ const a=SKY[i],b=SKY[i+1],f=clamp((el-a[0])/(b[0]-a[0]),0,1),col=n=>'#'+new THREE.Color(a[n]).lerp(new THREE.Color(b[n]),f).getHexString();
+ Object.assign(S,{el,az:Math.round(90+(t-5)/14*180),sun:col(1),sky:col(2),hazeC:col(3),sunI:+mix(a[4],b[4],f).toFixed(1),amb:+mix(a[5],b[5],f).toFixed(2)});
+ const m=Math.round(t*60);$('todo').textContent=String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');Object.values(inputs).forEach(f=>f());dirty();dome()};
+$('build').onclick=build;
+const save=(url,name)=>{const a=document.createElement('a');a.href=url;a.download=name;a.click()};
+$('png').onclick=()=>view.toBlob(b=>save(URL.createObjectURL(b),'mountain.png'));
+$('r16').onclick=()=>{if(!tex)return;const h=read(tex.texture,tex.width,1),o=new Uint16Array(h.length);for(let i=0;i<o.length;i++)o[i]=Math.max(0,h[i])/maxH*65535;save(URL.createObjectURL(new Blob([o])),`height_${tex.width}.r16`)};
+// ---------- loop ----------
+let last=0,W=0,Hh=0,waveTime=0,lastWaveAt=0;
+function anyTopGroundVisible(){
+ if(C.pos.y>=0)return true;
+ if(!H)return false;
+ const f=fwd(),r=V().crossVectors(f,V().set(0,1,0)).normalize(),up=V().crossVectors(r,f);
+ const th=Math.tan(S.fov*Math.PI/360),aspect=Math.max(.5,(W||view.clientWidth)/(Hh||view.clientHeight||1));
+ for(let iy=-2;iy<=2;iy++)for(let ix=-3;ix<=3;ix++){
+  const nx=ix/3,ny=iy/2,rx=f.x+r.x*nx*th*aspect+up.x*ny*th,ry=f.y+r.y*nx*th*aspect+up.y*ny*th,rz=f.z+r.z*nx*th*aspect+up.z*ny*th;
+  const rl=Math.hypot(rx,ry,rz)||1,dx=rx/rl,dy=ry/rl,dz=rz/rl;
+  if(dy<=.001)continue;
+  let t=Math.max((-C.pos.y)/dy,0);
+  if(t>35)continue;
+  for(let k=0;k<22;k++){
+   const px=C.pos.x+dx*t,py=C.pos.y+dy*t,pz=C.pos.z+dz*t;
+   if(py>maxH*S.vscale+.05||t>35)break;
+   if(Math.abs(px)<5&&Math.abs(pz)<5){const gh=ground(px,pz);if(py<=gh+.01&&gh>.015*Math.max(S.vscale,.2))return true}
+   t+=.25+t*.08;
+  }
+ }
+ return false;
+}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(repeatAt&&now-repeatAt>700){keys[heldKey]=0;repeatAt=0}
+ if(fly){const f=fwd(),r=V().crossVectors(f,V().set(0,1,0)).normalize(),v=dt*flySpeed*(keys.KeyF?10/3:1),k=c=>keys[c]||0,a=k('KeyW')-k('KeyS'),b=k('KeyD')-k('KeyA'),c=(k('KeyE')||k('Space'))-(k('KeyQ')||k('ShiftLeft')||k('ShiftRight'));if(a||b||c){C.pos.addScaledVector(f,a*v).addScaledVector(r,b*v);C.pos.y+=c*v;place()}}
+ if(!tex)return;
+ if(S.waveAnim&&U.hasWater.value>.5&&now-lastWaveAt>45){waveTime+=dt;lastWaveAt=now;updateFFTWaves(S.wavePhase+waveTime);moving=now;dirty()}
+ const busy=now-moving<200,sc=busy?.45:Math.min(devicePixelRatio,1.5),w=Math.max(4,view.clientWidth*sc|0),h=Math.max(4,view.clientHeight*sc|0);
+ if(w!=W||h!=Hh){W=w;Hh=h;R.setSize(w,h,false);TA.setSize(w,h);TB.setSize(w,h);dirty()}
+ if(samples>=(busy?1:16))return;
+ const f=fwd(),r=V().crossVectors(f,V().set(0,1,0)).normalize(),up=V().crossVectors(r,f);
+ U.cf.value.copy(f);U.cr.value.copy(r);U.cu.value.copy(up);U.sd.value.copy(sunDir());U.res.value.set(w,h);P.out_.value.set(w,h);U.top.value=Math.max(maxH,waterMaxY)*S.vscale+.05;U.th.value=Math.tan(S.fov*Math.PI/360);U.mode.value=mode;U.showGround.value=anyTopGroundVisible()?1:0;
+ cols.forEach(k=>U[k].value.set(S[k]));nums.forEach(k=>U[k].value=S[k]);for(const k of['exposure','thresh','ink'])P[k].value=S[k];
+ U.jit.value.set(samples?Math.random()-.5:0,samples?Math.random()-.5:0);sm.blendAlpha=1/(samples+1);
+ R.autoClear=false;const eye=(T,s)=>{U.ro.value.copy(C.pos).addScaledVector(r,s*S.sep/2);U.shift.value=-s*S.sep/2/(Math.min(C.dist,8)*U.th.value*w/h);R.setRenderTarget(T);R.render(scene,cam0)};
+ eye(TA,ana?-1:0);if(ana)eye(TB,1);P.A.value=TA.texture;P.B.value=TB.texture;P.ana.value=+ana;R.setRenderTarget(null);R.render(final,cam0);samples++}
+clearWaterTex();place();build();requestAnimationFrame(frame);
+</script></body></html>

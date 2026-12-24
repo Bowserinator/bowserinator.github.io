@@ -23,6 +23,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://bowserinator.github.io/art_tools</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://bowserinator.github.io/translation</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
