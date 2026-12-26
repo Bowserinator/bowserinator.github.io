@@ -666,7 +666,7 @@
     ]
   },
   "src/routes/apps.jsx?pick=default&pick=$css": {
-    "file": "assets/apps-DispDNe8.js",
+    "file": "assets/apps-C20-qC7t.js",
     "name": "apps",
     "src": "src/routes/apps.jsx?pick=default&pick=$css",
     "isEntry": true,
@@ -695,7 +695,7 @@
     ]
   },
   "src/routes/art_tools.jsx?pick=default&pick=$css": {
-    "file": "assets/art_tools-BHkl_yY9.js",
+    "file": "assets/art_tools-O1G7Dju3.js",
     "name": "art_tools",
     "src": "src/routes/art_tools.jsx?pick=default&pick=$css",
     "isEntry": true,
@@ -785,7 +785,7 @@
     ]
   },
   "virtual:$vinxi/handler/client": {
-    "file": "assets/client-CF2W_Pm-.js",
+    "file": "assets/client-ea9lxkQ3.js",
     "name": "client",
     "src": "virtual:$vinxi/handler/client",
     "isEntry": true,
