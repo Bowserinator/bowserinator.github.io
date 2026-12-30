@@ -301,7 +301,7 @@
                 right: 3px;
                 top: 0;
                 height: 24px;
-                width: 60px;
+                width: 76px;
                 background: none;
                 border: 0;
                 text-align: right;
@@ -589,13 +589,19 @@
             const vdbWorkerJobs = new Map();
             const DEFAULT_SETTINGS = {
                 cloud: 'cb',
-                az: 130,
-                time: 15.5,
-                haze: 0.25,
+                renderModel: 'spectral',
+                ozoneDU: 380,
+                multiScatter: 0.94,
+                toneMap: 'agx-punchy',
+                autoExposure: true,
+                exposureEV: 1.55,
+                az: 32,
+                time: 5.93,
+                haze: 0.2,
                 moonlight: true,
                 godrays: true,
-                rayAmt: 0.3,
-                lensRays: 0.35,
+                rayAmt: 0.22,
+                lensRays: 0.12,
                 anvil: 1.6,
                 mode: 0,
                 bands: 3,
@@ -1105,23 +1111,40 @@
                     title: 'Loads from VDB volume',
                     innerHTML: iconSvg(ICON_PATHS.cube),
                 });
-                const button = createElement('button', {
-                    type: 'button',
-                    className: 'tile',
-                    title: label,
-                    innerHTML: `<img class="photo" alt="" src="assets/${id}.webp">` + label,
-                    onclick: () => {
-                        Object.assign(viewpoint, CENTERED_PAN, {
-                            zoom: 1,
-                            pitch: homePitch(id),
-                        });
-                        updateSettings({
-                            cloud: id,
-                            seed: (Math.random() * 1000) | 0,
-                        });
+                const thumbImg = createElement('img', {
+                    className: 'photo',
+                    alt: '',
+                    src: `assets/${id}.webp`,
+                    onerror: function () {
+                        this.onerror = null;
+                        this.src =
+                            'data:image/svg+xml;utf8,' +
+                            encodeURIComponent(
+                                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 50"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4d78ab"/><stop offset="100%" stop-color="#a9c2dc"/></linearGradient></defs><rect width="80" height="50" fill="url(#g)"/><ellipse cx="40" cy="28" rx="22" ry="9" fill="#f3f6fa" opacity="0.9"/></svg>',
+                            );
                     },
                 });
-                button.append(badge);
+                const button = createElement(
+                    'button',
+                    {
+                        type: 'button',
+                        className: 'tile',
+                        title: label,
+                        onclick: () => {
+                            Object.assign(viewpoint, CENTERED_PAN, {
+                                zoom: 1,
+                                pitch: homePitch(id),
+                            });
+                            updateSettings({
+                                cloud: id,
+                                seed: (Math.random() * 1000) | 0,
+                            });
+                        },
+                    },
+                    thumbImg,
+                    label,
+                    badge,
+                );
                 uiRefreshers.push(() => {
                     button.classList.toggle('on', settings.cloud === id);
                     button.setAttribute('aria-pressed', settings.cloud === id);
@@ -1222,10 +1245,10 @@
                     className: 'row',
                 },
                 ...[
-                    ['Dawn', 6.2],
+                    ['Dawn', 5.93],
                     ['Noon', 12],
                     ['Golden', 17.2],
-                    ['Dusk', 18.2],
+                    ['Dusk', 18.07],
                     ['Night', 23],
                 ].map(([name, hours]) =>
                     createButton(name, null, () =>
@@ -1322,16 +1345,51 @@
                 },
             );
 
+            const renderModelControl = segmented('renderModel', [
+                ['spectral', 'Spectral'],
+                ['legacy', 'Legacy'],
+            ]);
+            const ozoneSlider = createSlider('ozoneDU', 'Ozone column', 0, 550, 5, (value) => Math.round(value) + ' DU');
+            const multiScatterSlider = createSlider('multiScatter', 'Multiple scattering', 0, 1.5, 0.02);
+            const toneMapControl = segmented('toneMap', [
+                ['agx-punchy', 'AgX Punchy'],
+                ['agx', 'AgX'],
+                ['aces', 'ACES'],
+            ]);
+            const autoExposureToggle = createToggle('autoExposure', 'Auto exposure');
+            const exposureSlider = createSlider('exposureEV', 'Exposure (EV)', -4, 6, 0.05, (value) => (value >= 0 ? '+' : '') + value.toFixed(2));
+            const opticsNote = createElement('div', {
+                className: 'lab',
+            });
+            uiRefreshers.push(() => {
+                const isLegacy = settings.renderModel === 'legacy';
+                ozoneSlider.classList.toggle('hide', isLegacy);
+                multiScatterSlider.classList.toggle('hide', isLegacy);
+                toneMapControl.classList.toggle('hide', isLegacy);
+                autoExposureToggle.classList.toggle('hide', isLegacy);
+                exposureSlider.classList.toggle('hide', isLegacy || settings.autoExposure);
+                opticsNote.textContent = isLegacy
+                    ? 'Original RGB keyframes (comparison mode)'
+                    : '16-band Rayleigh + Mie + O3 Chappuis + AgX';
+            });
+
             addSection(
                 'Sky and sun',
                 'sun',
                 true,
                 '#right',
+                renderModelControl,
+                opticsNote,
                 createSlider('az', 'Sun azimuth', 0, 360, 1, (value) => value + '°'),
                 timeSlider,
                 minuteSecondSlider,
                 timePresetRow,
                 createSlider('haze', 'Turbidity and haze', 0, 1, 0.01),
+                ozoneSlider,
+                multiScatterSlider,
+                toneMapControl,
+                autoExposureToggle,
+                exposureSlider,
                 createToggle('moonlight', 'Moonlight'),
                 createToggle('godrays', 'God rays & real atmosphere'),
                 rayAmountSlider,
@@ -1610,7 +1668,45 @@ uniform sampler3D uNoiseVolume;
 uniform sampler3D uVdbVolume;
 uniform sampler2D uBlueNoise;
 uniform sampler2D uReliefMap;
+uniform sampler2D uTransmittanceLUT;
+uniform sampler2D uSkyViewLUT;
+uniform sampler2D uIrradianceLUT;
+uniform float uUseLegacyModel;
+uniform float uMultiScatter;
 uniform float uHasReliefMap;
+
+const float SPEC_PI = 3.14159265359;
+const float SPEC_EARTH_R = 6360.0;
+const float SPEC_ATMOS_H = 100.0;
+const float SOLAR_RADIANCE = 14.0;
+
+vec2 specTransmittanceUv(float altKm, float mu) {
+    float v = sqrt(clamp(altKm / SPEC_ATMOS_H, 0.0, 1.0));
+    float r = SPEC_EARTH_R + max(altKm, 0.0);
+    float horizonMu = -sqrt(max(0.0, 1.0 - (SPEC_EARTH_R / r) * (SPEC_EARTH_R / r)));
+    float d = mu - horizonMu;
+    float u = clamp(0.5 + sign(d) * sqrt(abs(d)) * 0.48, 0.0, 1.0);
+    return vec2(u, v);
+}
+
+vec2 specDirToUv(vec3 dir) {
+    float u = atan(dir.z, dir.x) / (2.0 * SPEC_PI) + 0.5;
+    float y = clamp(dir.y, -1.0, 1.0);
+    float v = 0.5 + 0.5 * sign(y) * sqrt(abs(y));
+    return vec2(u, v);
+}
+
+vec4 sampleTransmittanceLUT(float altKm, float cosSunZenith) {
+    return textureLod(uTransmittanceLUT, specTransmittanceUv(altKm, cosSunZenith), 0.0);
+}
+
+vec3 sampleSkyViewLUT(vec3 dir) {
+    return textureLod(uSkyViewLUT, specDirToUv(normalize(dir)), 0.0).rgb;
+}
+
+vec3 sampleIrradianceLUT(vec3 dir) {
+    return textureLod(uIrradianceLUT, specDirToUv(normalize(dir)), 0.0).rgb;
+}
 uniform float uBlobSmoothing;
 uniform float uBlobSize;
 uniform float uAnvilSpread;
@@ -2658,6 +2754,13 @@ float henyeyGreenstein(float cosAngle, float anisotropy) {
     return (1. - squared) / (12.56637 * pow(max(1. + squared - 2. * anisotropy * cosAngle, 1e-4), 1.5));
 }
 
+// Dual-lobe HG phase: strong forward Mie diffraction + soft backward glory
+float cloudPhase(float cosTheta, float gScale) {
+    float gFwd = clamp(0.76 * gScale, 0.0, 0.92);
+    float gBack = clamp(-0.28 * gScale, -0.65, 0.0);
+    return mix(henyeyGreenstein(cosTheta, gBack), henyeyGreenstein(cosTheta, gFwd), 0.70);
+}
+
 vec3 fireColor(float temperature) {
     temperature = clamp(temperature, 0., 1.2);
     vec3 color = mix(vec3(.18, .02, .004), vec3(.88, .11, .012), smoothstep(0., .26, temperature));
@@ -2749,6 +2852,23 @@ vec3 skyColor(vec3 rayDir, float sunAmount) {
     return color;
 }
 
+vec3 spectralSkyColor(vec3 rayDir, float sunAmount) {
+    vec3 color = sampleSkyViewLUT(rayDir);
+    if (sunAmount > 0.001) {
+        float cosSun = max(dot(rayDir, uSunDirection), 0.0);
+        float sunDisc = smoothstep(0.99972, 0.99988, cosSun);
+        float sunHalo = pow(cosSun, mix(260.0, 14.0, uHaze)) * 0.16;
+        vec4 sunT = sampleTransmittanceLUT(0.25, rayDir.y);
+        color += sunT.rgb * SOLAR_RADIANCE * (sunDisc * 12.0 + sunHalo) * sunT.a * sunAmount;
+        if (uMoonAmount > 0.001) {
+            float cosMoon = max(dot(rayDir, uMoonDirection), 0.0);
+            float moonDisc = smoothstep(0.99968, 0.99986, cosMoon) * 1.4;
+            color += vec3(0.78, 0.85, 1.0) * moonDisc * uMoonAmount * sunAmount * 0.16;
+        }
+    }
+    return color;
+}
+
 vec3 skyShadowTint(float dayAmount, float height, float extinction) {
     vec3 coolDay = mix(vec3(.42, .52, .68), uZenithColor * 1.32, .42);
     vec3 coolGolden = mix(vec3(.24, .28, .56), uZenithColor * 1.52, .62);
@@ -2834,10 +2954,18 @@ vec3 groundColor(vec3 rayOrigin, vec3 rayDir) {
         }
         shade = mix(mix(.32, 1., exp(-opticalDepth * stepGap * 2.1)), 1., farness);
     }
-    color *= mix(uZenithColor * 1.15, skyShadowTint(clamp(uSunDirection.y * 2.2, 0., 1.), .7, .5), .55)
-                 * (.58 + .24 * .7) * .62
-             + uSunColor
-                   * (max(uSunDirection.y, 0.) * .78 * shade + max(uMoonDirection.y, 0.) * .55 * uMoonAmount);
+    if (uUseLegacyModel > 0.5) {
+        color *= mix(uZenithColor * 1.15, skyShadowTint(clamp(uSunDirection.y * 2.2, 0., 1.), .7, .5), .55)
+                     * (.58 + .24 * .7) * .62
+                 + uSunColor
+                       * (max(uSunDirection.y, 0.) * .78 * shade + max(uMoonDirection.y, 0.) * .55 * uMoonAmount);
+    } else {
+        vec4 gSunT = sampleTransmittanceLUT(0.08, uSunDirection.y);
+        vec3 gSky = sampleIrradianceLUT(vec3(0.0, 1.0, 0.0)) * 0.55;
+        vec3 gSun = gSunT.rgb * SOLAR_RADIANCE * 0.14 * gSunT.a * max(uSunDirection.y, 0.0) * shade;
+        vec3 gMoon = vec3(0.68, 0.78, 1.0) * max(uMoonDirection.y, 0.0) * 0.03 * uMoonAmount;
+        color *= gSky + gSun + gMoon;
+    }
     if (float(KIND) == 9.) {
         float radiusSquared = dot(groundXZ, groundXZ) / (uCloudSize.x * uCloudSize.x);
         float bounce =
@@ -2850,8 +2978,10 @@ vec3 groundColor(vec3 rayOrigin, vec3 rayDir) {
     float altitudeFactor = scaledAltitude < .01 ? 1. : (1. - exp(-scaledAltitude)) / scaledAltitude;
     float beta = .0038 + uHaze * .028;
     float hazeAmount = 1. - exp(-distanceKm * beta * altitudeFactor);
-    vec3 aerial = mix(mix(uZenithColor, uHorizonColor, .44), uHorizonColor, smoothstep(.28, .92, hazeAmount));
-    return mix(color * 1.08, aerial, hazeAmount);
+    vec3 aerial = uUseLegacyModel > 0.5
+        ? mix(mix(uZenithColor, uHorizonColor, .44), uHorizonColor, smoothstep(.28, .92, hazeAmount))
+        : sampleSkyViewLUT(normalize(vec3(rayDir.x, max(rayDir.y, 0.005), rayDir.z)));
+    return mix(color * (uUseLegacyModel > 0.5 ? 1.08 : 0.92), aerial, hazeAmount);
 }
 
 uniform float uRayStrength;
@@ -2896,12 +3026,22 @@ vec3 godRays(vec3 rayOrigin, vec3 rayDir, float endDistance, float cloudDepth, f
         float rayT = isProbe ? 0. : (float(i) + jitter) * stepLength;
         vec3 position = rayOrigin + rayDir * rayT;
         float heightKm = max((position.y - uGroundLevel) * kmPerUnit, 0.);
-        float limbAltitudeKm = heightKm;
-        float earthVisibility = earthShadowVisibility(heightKm, limbAltitudeKm);
-        bool isDay = earthVisibility > .01;
-        vec3 lightDir = isDay ? uSunDirection : uMoonDirection;
-        vec3 lightColor = isDay ? earthSunColor(limbAltitudeKm, heightKm) * earthVisibility
-                                : uSunColor * uMoonAmount * (1. - earthVisibility) * .55;
+        vec3 lightDir = uSunDirection;
+        vec3 lightColor;
+        if (uUseLegacyModel > 0.5) {
+            float limbAltitudeKm = heightKm;
+            float earthVisibility = earthShadowVisibility(heightKm, limbAltitudeKm);
+            bool isDay = earthVisibility > .01;
+            lightDir = isDay ? uSunDirection : uMoonDirection;
+            lightColor = isDay ? earthSunColor(limbAltitudeKm, heightKm) * earthVisibility
+                               : uSunColor * uMoonAmount * (1. - earthVisibility) * .55;
+        } else {
+            vec4 st = sampleTransmittanceLUT(heightKm, uSunDirection.y);
+            bool isDay = st.a > 0.01;
+            lightDir = isDay ? uSunDirection : uMoonDirection;
+            lightColor = isDay ? st.rgb * SOLAR_RADIANCE * 0.25 * st.a
+                               : vec3(0.75, 0.85, 1.0) * uMoonAmount * 0.04;
+        }
         float cosAngle = dot(rayDir, lightDir);
         float aerosol = mix(.08, .8, uHaze) * exp(-heightKm / 1.2);
         vec3 rayleigh = vec3(.0058, .0135, .0331) * exp(-heightKm / 8.);
@@ -2944,7 +3084,7 @@ void main() {
     vec2 screenPos = vUv + uSubpixelJitter;
     vec3 centreRay = normalize(uCameraForward + uCameraRight * screenPos.x * halfFovTan * uAspectRatio
                                + uCameraUp * screenPos.y * halfFovTan);
-    vec3 background = skyColor(centreRay, 1.);
+    vec3 background = uUseLegacyModel > 0.5 ? skyColor(centreRay, 1.) : spectralSkyColor(centreRay, 1.);
     vec3 rayOrigin = uCameraPosition + uCameraRight * uEyeOffset;
     vec3 rayDir =
         normalize(centreRay * uConvergence / dot(centreRay, uCameraForward) - uCameraRight * uEyeOffset);
@@ -2954,7 +3094,7 @@ void main() {
     vec3 slabFar = max(slabA, slabB);
     float nearT = max(max(max(slabNear.x, slabNear.y), slabNear.z), 0.);
     float farT = min(min(slabFar.x, slabFar.y), slabFar.z);
-    vec3 horizonSky = skyColor(normalize(vec3(centreRay.x, max(centreRay.y, .03), centreRay.z + 1e-4)), 0.);
+    vec3 horizonSky = uUseLegacyModel > 0.5 ? skyColor(normalize(vec3(centreRay.x, max(centreRay.y, .03), centreRay.z + 1e-4)), 0.) : spectralSkyColor(normalize(vec3(centreRay.x, max(centreRay.y, .02), centreRay.z + 1e-4)), 0.);
     float groundDistance = 1e9;
     if (uShowFarmland > .5 && rayDir.y < -.001) {
         groundDistance = (uGroundLevel - rayOrigin.y) / rayDir.y;
@@ -3070,16 +3210,26 @@ void main() {
                 lightLevel = min(floor(lightLevel * uToonBands) / (uToonBands - 1.), 1.);
                 float moonLevel =
                     min(floor((dot(normal, uMoonDirection) * .5 + .5) * uToonBands) / (uToonBands - 1.), 1.);
-                vec3 directSunColor = earthSunColor(limbAltitudeKm, altitudeKm) * earthVisibility;
-                vec3 sunLight = directSunColor * lightLevel + uSunColor * moonVisibility * .55 * moonLevel;
-                float skyHeight = normal.y * .5 + .5;
-                vec3 skyLight = mix(uZenithColor * 1.15,
-                                    skyShadowTint(clamp(uSunDirection.y * 2.2, 0., 1.), skyHeight, .5), .55)
-                                * (.58 + .24 * skyHeight);
-                vec3 color = (skyLight + sunLight * .65) * uCloudTint;
+                vec3 color;
+                if (uUseLegacyModel > 0.5) {
+                    vec3 directSunColor = earthSunColor(limbAltitudeKm, altitudeKm) * earthVisibility;
+                    vec3 sunLight = directSunColor * lightLevel + uSunColor * moonVisibility * .55 * moonLevel;
+                    float skyHeight = normal.y * .5 + .5;
+                    vec3 skyLight = mix(uZenithColor * 1.15,
+                                        skyShadowTint(clamp(uSunDirection.y * 2.2, 0., 1.), skyHeight, .5), .55)
+                                    * (.58 + .24 * skyHeight);
+                    color = (skyLight + sunLight * .65) * uCloudTint;
+                    color += directSunColor * step(.65, 1. - abs(dot(normal, rayDir)))
+                             * step(0., dot(rayDir, uSunDirection)) * uRimStrength * .45;
+                } else {
+                    vec4 sunT = sampleTransmittanceLUT(altitudeKm, uSunDirection.y);
+                    vec3 dSun = sunT.rgb * SOLAR_RADIANCE * 0.16 * sunT.a;
+                    vec3 skyL = sampleIrradianceLUT(normal) * 0.95;
+                    color = (skyL + dSun * lightLevel + vec3(0.65, 0.78, 1.0) * uMoonAmount * (1. - sunT.a) * 0.05 * moonLevel) * uCloudTint;
+                    color += dSun * step(.65, 1. - abs(dot(normal, rayDir)))
+                             * step(0., dot(rayDir, uSunDirection)) * uRimStrength * .55;
+                }
                 vec3 emission = vec3(0);
-                color += directSunColor * step(.65, 1. - abs(dot(normal, rayDir)))
-                         * step(0., dot(rayDir, uSunDirection)) * uRimStrength * .45;
                 color = shadeMushroom(color, position, fieldValue, surfaceLevel, 3, emission);
                 accumulated = vec4(color, 1);
                 cloudDepth = high;
@@ -3092,7 +3242,7 @@ void main() {
         }
 #else
         // Spatiotemporal blue-noise start eliminates slice banding and directional grids
-        float rayT = nearT + stepLength * (uFrameIndex > .5 ? .95 : .65) * jitterPhase;
+        float rayT = nearT + stepLength * (uFrameIndex > .5 ? .95 * jitterPhase : .35);
         float lightStepLength = max(uCloudSize.y * .13, .09);
         float cosSunAngle = dot(rayDir, uSunDirection);
         float phaseSingle =
@@ -3131,6 +3281,10 @@ void main() {
                                                     : 4.4;
         float volumeExtinction = usesVolume ? (isCongestus ? 1.65 : 1.30) : 1.0;
         float previousField = -1.;
+        vec3 skyZenithIrr = sampleIrradianceLUT(vec3(0.0, 1.0, 0.0));
+        vec3 skySunHorIrr = sampleIrradianceLUT(normalize(vec3(uSunDirection.x, 0.14, uSunDirection.z)));
+        vec3 skyAntiHorIrr = sampleIrradianceLUT(normalize(vec3(-uSunDirection.x, 0.16, -uSunDirection.z)));
+        vec3 skyGroundIrr = sampleIrradianceLUT(vec3(0.0, -0.35, 0.0)) * 0.45 + skyZenithIrr * 0.12;
         for (int i = LOOP_START; i < 480; i++) {
             if (i >= maxSteps)
                 break;
@@ -3326,10 +3480,50 @@ void main() {
                                        : isCongestus    ? (usesVolume ? .30 : .30)
                                        : isCumulonimbus ? mix(.42, .64, dayAmount)
                                                         : .50;
-                vec3 ambientLight =
-                    (skyAmbient * mix(occlusionFloor, 1., occlusion) + groundBounce * mix(.62, 1., occlusion))
-                    * (.92 + .18 * exp(-sunExtinction * .42));
-                vec3 color = (ambientLight + directLight) * uCloudTint;
+                vec3 color;
+                if (uUseLegacyModel > 0.5) {
+                    vec3 ambientLight =
+                        (skyAmbient * mix(occlusionFloor, 1., occlusion) + groundBounce * mix(.62, 1., occlusion))
+                        * (.92 + .18 * exp(-sunExtinction * .42));
+                    color = (ambientLight + directLight) * uCloudTint;
+                } else {
+                    // Realistic spectral atmosphere + multi-scattering cloud lighting
+                    vec4 sunTrans = sampleTransmittanceLUT(altitudeKm, uSunDirection.y);
+                    vec3 directIrradiance = sunTrans.rgb * SOLAR_RADIANCE * 0.62 * sunTrans.a;
+
+                    float msPower = clamp(uMultiScatter, 0.0, 1.0);
+                    float atten = 1.0;
+                    float contrib = 1.0;
+                    float ecc = 1.0;
+                    float msIntegral = 0.0;
+                    for (int oct = 0; oct < 4; oct++) {
+                        float p = cloudPhase(cosSunAngle, ecc);
+                        float beer = exp(-sunExtinction * contrib);
+                        float octWeight = (oct == 0) ? 1.0 : msPower;
+                        msIntegral += atten * p * beer * octWeight;
+                        atten *= 0.56 * mix(0.65, 1.0, msPower);
+                        contrib *= 0.44;
+                        ecc *= 0.52;
+                    }
+                    float sPowder = 1.0 - exp(-sunExtinction * 1.9);
+                    float sPowderMix = mix(1.0, 0.68 + 0.64 * sPowder, (isWispy ? 0.12 : 0.44) * clamp(1.0 - cosSunAngle * 0.5, 0.0, 1.0));
+                    float silver = pow(max(cosSunAngle, 0.0), 10.0) * exp(-sunExtinction * 0.34) * (1.0 - density * 0.40) * uRimStrength * 1.65;
+                    vec3 sDirect = directIrradiance * (msIntegral * 4.0 * SPEC_PI * 0.42 * sPowderMix * slopeLight + silver * 0.55);
+
+                    float sunSide = smoothstep(-0.6, 0.8, dot(normalize(vec3(rayDir.x, 0.0, rayDir.z)), normalize(vec3(uSunDirection.x, 0.0, uSunDirection.z))));
+                    vec3 sideSkyIrr = mix(skyAntiHorIrr, skySunHorIrr, sunSide);
+                    float horizonMix = (1.0 - heightRatio) * 0.35 + exp(-sunExtinction * 0.55) * 0.40;
+                    vec3 skyIrr = mix(skyZenithIrr * 1.08, sideSkyIrr * 1.05, clamp(horizonMix, 0.0, 0.72));
+                    float ambientOcc = mix(isCumulonimbus ? 0.36 : 0.28, 1.0, occlusion);
+                    vec3 sAmbient = (skyIrr * (0.62 + 0.48 * heightRatio) * ambientOcc
+                                   + skyGroundIrr * (1.0 - heightRatio) * 0.32 * mix(0.6, 1.0, occlusion))
+                                   * (0.95 + 0.45 * msPower);
+
+                    float sMoonVis = uMoonAmount * (1.0 - sunTrans.a);
+                    vec3 sMoon = vec3(0.76, 0.85, 1.0) * sMoonVis * 0.065 * (exp(-sunExtinction * 0.6) * 0.75 + 0.30);
+
+                    color = (sAmbient + sDirect + sMoon) * uCloudTint;
+                }
                 vec3 emission = vec3(0);
                 if (uIsPyrocumulus > .5) {
                     // Pyrocumulus: bright ivory cauliflower crowns above dark smoky amber-charcoal lower mass
@@ -3378,18 +3572,22 @@ void main() {
     float cloudDistanceKm = relativeDistance * uMetersPerUnit * .001;
     float localFog = 1. - exp(-relativeDistance * (.018 + uHaze * .068));
     float distanceFog = 1. - exp(-cloudDistanceKm * (.010 + uHaze * .045));
-    float fog = clamp(uHaze * .14 + max(localFog, distanceFog) * .86, 0., .92);
+    float fog = uUseLegacyModel > 0.5
+        ? clamp(uHaze * .14 + max(localFog, distanceFog) * .86, 0., .92)
+        : clamp(uHaze * .04 + max(localFog, distanceFog) * .78, 0., .88);
     if (float(KIND) == 9.)
         fog *= mix(.55, .22, uFireHeat);
     if (uIsNoctilucent > .5)
         fog *= .28;
     if (uIsCirrostratus > .5)
         fog *= .45;
-    vec3 fadeColor = mix(horizonSky, uHorizonColor, clamp(1. - abs(centreRay.y) * 2.5, 0., 1.) * .55);
+    vec3 fadeColor = uUseLegacyModel > 0.5
+        ? mix(horizonSky, uHorizonColor, clamp(1. - abs(centreRay.y) * 2.5, 0., 1.) * .55)
+        : sampleSkyViewLUT(centreRay);
     vec3 cloudColor = mix(accumulated.rgb, fadeColor * accumulated.a, fog);
     // the disc fades faster than the sky behind it, so dense cloud hides it completely
     if (groundDistance >= 1e9)
-        background = mix(skyColor(centreRay, 0.), background, 1. - accumulated.a);
+        background = mix(uUseLegacyModel > 0.5 ? skyColor(centreRay, 0.) : spectralSkyColor(centreRay, 0.), background, 1. - accumulated.a);
     vec3 color = background * (1. - accumulated.a) + cloudColor;
 #ifdef RAYS
     {
@@ -3398,8 +3596,9 @@ void main() {
         float sunSeen;
         float rayEnd = min(groundDistance, length(rayOrigin) + 3. * max(cloudBounds.x, cloudBounds.z));
         float rayExtinction = extinctionScale * (uHasVdb > .5 && float(KIND) == 0. ? 1.3 : 1.);
+        float rayJitter = uFrameIndex > .5 ? fract(blueSample.r + dot(uSubpixelJitter, vec2(1371., 2113.))) : 0.5;
         vec3 godRayLight = godRays(rayOrigin, rayDir, rayEnd, cloudDepth, accumulated.a, rayExtinction,
-                                   horizonSky, fract(blueSample.r + dot(uSubpixelJitter, vec2(1371., 2113.))),
+                                   horizonSky, rayJitter,
                                    transmittance, cloudTransmittance, sunSeen);
         color = mix(color,
                     background * (1. - accumulated.a) * transmittance + cloudColor * cloudTransmittance
@@ -3415,7 +3614,8 @@ void main() {
             float spikes = pow(abs(cos(angle * 3. + .4)), 90.) * exp(-radius * 5.)
                            + pow(abs(cos(angle * 7. + 1.3)), 40.) * exp(-radius * 11.) * .45
                            + exp(-radius * 22.) * .5;
-            color += uSunColor * spikes * uLensRays * sunSeen * sunSeen * smoothstep(0., .3, sunFacing)
+            vec3 lSun = uUseLegacyModel > 0.5 ? uSunColor : sampleTransmittanceLUT(0.3, uSunDirection.y).rgb * SOLAR_RADIANCE * 0.25;
+            color += lSun * spikes * uLensRays * sunSeen * sunSeen * smoothstep(0., .3, sunFacing)
                      * smoothstep(-.02, .04, uSunDirection.y);
         }
     }
@@ -3444,14 +3644,17 @@ void main() {
         color += haloColor * (corona * openSky + scatter * mix(1., .24, accumulated.a)) * uFireHeat
                  * uBloomStrength * darkBoost;
     }
-    // soft highlight roll-off
-    vec3 excess = max(color - .76, 0.);
-    color = min(color, .76) + (.24 * excess) / (.24 + excess);
-    vec3 lumaWeights = vec3(.3, .59, .11);
+    // soft highlight roll-off only in Legacy mode; Spectral mode keeps linear HDR for AgX/ACES
+    if (uUseLegacyModel > 0.5) {
+        vec3 excess = max(color - .76, 0.);
+        color = min(color, .76) + (.24 * excess) / (.24 + excess);
+    }
+    vec3 lumaWeights = vec3(.2126, .7152, .0722);
     if (uNotanLevels > 0.) {
         float notanValue = .5;
         if (accumulated.a > clamp(uDensity * .4, .04, .3)) {
-            float luminance = dot(accumulated.rgb / accumulated.a, lumaWeights);
+            float rawLum = dot(accumulated.rgb / max(accumulated.a, 0.001), lumaWeights);
+            float luminance = uUseLegacyModel > 0.5 ? rawLum : clamp(rawLum / (1.0 + rawLum), 0.0, 1.0);
             float isLit = step(uNotanThreshold, luminance);
             notanValue =
                 uNotanLevels < 2.5 ? isLit : max(isLit, .75 * step(uNotanThreshold - .18, luminance));
@@ -3535,6 +3738,16 @@ void main() {
     gl_FragColor = texture2D(uSource, vUv);
 }
 `;
+            const TRANSMITTANCE_LUT_FRAG = "\nprecision highp float;\nin vec2 vUv;\nout vec4 fragColor;\n\nuniform float uHaze;\nuniform float uOzoneDU;\n\n\nconst float PI = 3.14159265359;\nconst float EARTH_RADIUS_KM = 6360.0;\nconst float ATMOS_HEIGHT_KM = 100.0;\nconst float ATMOS_RADIUS_KM = 6460.0;\nconst float H_RAYLEIGH_KM = 8.00;\nconst float H_MIE_KM = 1.20;\nconst float OZONE_CENTER_KM = 25.00;\nconst float OZONE_HALF_WIDTH_KM = 15.00;\nconst float MIE_ALBEDO = 0.900;\nconst float MIE_G = 0.760;\n\n// 16 wavelengths (405..675 nm) packed into 4 vec4 lanes\nconst vec4 BETA_R0 = vec4(0.0456599, 0.0382369, 0.0322583, 0.0274003);\nconst vec4 BETA_R1 = vec4(0.0234205, 0.0201355, 0.0174049, 0.0151205);\nconst vec4 BETA_R2 = vec4(0.0131976, 0.0115700, 0.0101849, 0.0090003);\nconst vec4 BETA_R3 = vec4(0.0079825, 0.0071041, 0.0063428, 0.0056806);\n\nconst vec4 MIE_FAC0 = vec4(1.4886067, 1.4067892, 1.3326047, 1.2650713);\nconst vec4 MIE_FAC1 = vec4(1.2033656, 1.1467922, 1.0947600, 1.0467636);\nconst vec4 MIE_FAC2 = vec4(1.0023686, 0.9611995, 0.9229302, 0.8872765);\nconst vec4 MIE_FAC3 = vec4(0.8539893, 0.8228494, 0.7936637, 0.7662608);\n\nconst vec4 BETA_O0 = vec4(0.0000167, 0.0000347, 0.0000857, 0.0001877);\nconst vec4 BETA_O1 = vec4(0.0003633, 0.0006083, 0.0009140, 0.0013297);\nconst vec4 BETA_O2 = vec4(0.0018187, 0.0023867, 0.0025067, 0.0028144);\nconst vec4 BETA_O3 = vec4(0.0021600, 0.0016190, 0.0011437, 0.0007733);\n\nconst vec4 W_TO_R0 = vec4(0.0033575, 0.0204145, 0.0404859, 0.0018476);\nconst vec4 W_TO_R1 = vec4(-0.0391281, -0.0860181, -0.1319175, -0.1284505);\nconst vec4 W_TO_R2 = vec4(-0.0274487, 0.1307908, 0.2853883, 0.3642778);\nconst vec4 W_TO_R3 = vec4(0.3066935, 0.1738682, 0.0677507, 0.0180881);\n\nconst vec4 W_TO_G0 = vec4(-0.0026010, -0.0208663, -0.0411169, -0.0193311);\nconst vec4 W_TO_G1 = vec4(0.0260847, 0.0894141, 0.1847781, 0.2645625);\nconst vec4 W_TO_G2 = vec4(0.2564308, 0.1924922, 0.1005066, 0.0160140);\nconst vec4 W_TO_G3 = vec4(-0.0211640, -0.0181608, -0.0064224, -0.0006205);\n\nconst vec4 W_TO_B0 = vec4(0.0200853, 0.1654721, 0.3446070, 0.3393836);\nconst vec4 W_TO_B1 = vec4(0.1885729, 0.0620192, 0.0048919, -0.0244672);\nconst vec4 W_TO_B2 = vec4(-0.0320454, -0.0288967, -0.0206125, -0.0112049);\nconst vec4 W_TO_B3 = vec4(-0.0047587, -0.0018657, -0.0008154, -0.0003655);\n\nfloat hazeToMieBeta550(float haze) {\n    float c = clamp(haze, 0.0, 1.0);\n    return 0.0022 + c * c * 0.022 + c * 0.009;\n}\n\nfloat densityRayleigh(float altKm) {\n    return exp(-max(altKm, 0.0) / H_RAYLEIGH_KM);\n}\n\nfloat densityMie(float altKm) {\n    return exp(-max(altKm, 0.0) / H_MIE_KM);\n}\n\nfloat densityOzone(float altKm) {\n    return max(0.0, 1.0 - abs(altKm - OZONE_CENTER_KM) / OZONE_HALF_WIDTH_KM);\n}\n\nfloat raySphereDist(float r, float mu, float radius) {\n    float disc = r * r * (mu * mu - 1.0) + radius * radius;\n    return disc < 0.0 ? -1.0 : max(0.0, -r * mu + sqrt(disc));\n}\n\nfloat rayGroundDist(float r, float mu) {\n    if (r <= EARTH_RADIUS_KM + 1e-4 && mu < 0.0) return 0.0;\n    float disc = r * r * (mu * mu - 1.0) + EARTH_RADIUS_KM * EARTH_RADIUS_KM;\n    if (disc < 0.0) return -1.0;\n    float d = -r * mu - sqrt(disc);\n    return d >= 0.0 ? d : -1.0;\n}\n\n// Integrate column densities along ray from altitude h, zenith cosine mu to TOA\nvec3 integrateColumnDensities(float altKm, float mu, int steps) {\n    float r = EARTH_RADIUS_KM + clamp(altKm, 0.0, ATMOS_HEIGHT_KM - 0.01);\n    float len = raySphereDist(r, clamp(mu, -1.0, 1.0), ATMOS_RADIUS_KM);\n    if (len <= 0.0) return vec3(0.0);\n    float dt = len / float(steps);\n    vec3 sum = vec3(0.0);\n    for (int i = 0; i < 40; i++) {\n        if (i >= steps) break;\n        float t = (float(i) + 0.5) * dt;\n        float dist = sqrt(r * r + t * t + 2.0 * r * mu * t);\n        float h = max(0.0, dist - EARTH_RADIUS_KM);\n        sum += vec3(densityRayleigh(h), densityMie(h), densityOzone(h)) * dt;\n    }\n    return sum;\n}\n\n// Convert 16-band spectral radiance (4 vec4s) to linear sRGB via CIE 1931 basis\nvec3 spectralToLinearRGB(vec4 s0, vec4 s1, vec4 s2, vec4 s3) {\n    float r = dot(s0, W_TO_R0) + dot(s1, W_TO_R1) + dot(s2, W_TO_R2) + dot(s3, W_TO_R3);\n    float g = dot(s0, W_TO_G0) + dot(s1, W_TO_G1) + dot(s2, W_TO_G2) + dot(s3, W_TO_G3);\n    float b = dot(s0, W_TO_B0) + dot(s1, W_TO_B1) + dot(s2, W_TO_B2) + dot(s3, W_TO_B3);\n    return max(vec3(r, g, b), vec3(0.0));\n}\n\n// Evaluate 16-band transmittance from integrated column densities\nvoid evalSpectralTransmittance(vec3 col, float mieExt550, float ozoneScale,\n                               out vec4 t0, out vec4 t1, out vec4 t2, out vec4 t3) {\n    t0 = exp(-(BETA_R0 * col.x + mieExt550 * MIE_FAC0 * col.y + BETA_O0 * ozoneScale * col.z));\n    t1 = exp(-(BETA_R1 * col.x + mieExt550 * MIE_FAC1 * col.y + BETA_O1 * ozoneScale * col.z));\n    t2 = exp(-(BETA_R2 * col.x + mieExt550 * MIE_FAC2 * col.y + BETA_O2 * ozoneScale * col.z));\n    t3 = exp(-(BETA_R3 * col.x + mieExt550 * MIE_FAC3 * col.y + BETA_O3 * ozoneScale * col.z));\n}\n\n// Non-linear UV mapping concentrating resolution near horizon and troposphere\nvec2 transmittanceParamsToUv(float altKm, float mu) {\n    float v = sqrt(clamp(altKm / ATMOS_HEIGHT_KM, 0.0, 1.0));\n    float r = EARTH_RADIUS_KM + max(altKm, 0.0);\n    float horizonMu = -sqrt(max(0.0, 1.0 - (EARTH_RADIUS_KM / r) * (EARTH_RADIUS_KM / r)));\n    // Signed sqrt around horizon concentrates texels at twilight angles [-5..+15 deg]\n    float d = mu - horizonMu;\n    float u = clamp(0.5 + sign(d) * sqrt(abs(d)) * 0.48, 0.0, 1.0);\n    return vec2(u, v);\n}\n\nvoid uvToTransmittanceParams(vec2 uv, out float altKm, out float mu) {\n    altKm = uv.y * uv.y * ATMOS_HEIGHT_KM;\n    float r = EARTH_RADIUS_KM + max(altKm, 0.0);\n    float horizonMu = -sqrt(max(0.0, 1.0 - (EARTH_RADIUS_KM / r) * (EARTH_RADIUS_KM / r)));\n    float s = (uv.x - 0.5) / 0.48;\n    mu = clamp(horizonMu + sign(s) * s * s, -1.0, 1.0);\n}\n\nfloat rayleighPhase(float cosTheta) {\n    return (3.0 / (16.0 * PI)) * (1.0 + cosTheta * cosTheta);\n}\n\n// Cornette-Shanks Mie aerosol phase function\nfloat miePhaseCS(float cosTheta, float g) {\n    float g2 = g * g;\n    float num = 3.0 * (1.0 - g2) * (1.0 + cosTheta * cosTheta);\n    float den = 8.0 * PI * (2.0 + g2) * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 1e-4), 1.5);\n    return num / den;\n}\n\n// Equirectangular UV mapping for Sky-View & Irradiance LUTs\nvec2 dirToEquirectUv(vec3 dir) {\n    float u = atan(dir.z, dir.x) / (2.0 * PI) + 0.5;\n    // Concentrate sky-view texels near the horizon via signed square-root elevation mapping\n    float y = clamp(dir.y, -1.0, 1.0);\n    float v = 0.5 + 0.5 * sign(y) * sqrt(abs(y));\n    return vec2(u, v);\n}\n\nvec3 equirectUvToDir(vec2 uv) {\n    float phi = (uv.x - 0.5) * 2.0 * PI;\n    float s = uv.y * 2.0 - 1.0;\n    float y = sign(s) * s * s;\n    float sinTheta = sqrt(max(0.0, 1.0 - y * y));\n    return vec3(cos(phi) * sinTheta, y, sin(phi) * sinTheta);\n}\n\n\nvoid main() {\n    vec2 uv = vUv * 0.5 + 0.5;\n    float altKm, mu;\n    uvToTransmittanceParams(uv, altKm, mu);\n\n    float ozoneScale = max(uOzoneDU, 0.0) / 300.0;\n    float mieExt550 = hazeToMieBeta550(uHaze) / MIE_ALBEDO;\n\n    // Account for ~0.57 deg atmospheric horizon refraction & solar angular radius penumbra\n    float r = EARTH_RADIUS_KM + max(altKm, 0.0);\n    float horizonMu = -sqrt(max(0.0, 1.0 - (EARTH_RADIUS_KM / r) * (EARTH_RADIUS_KM / r)));\n    float refractedMu = clamp(mu + 0.010, -1.0, 1.0);\n    float visibility = smoothstep(horizonMu - 0.006, horizonMu + 0.006, refractedMu);\n\n    vec3 col = integrateColumnDensities(altKm, max(mu, horizonMu - 0.003), 36);\n    vec4 t0, t1, t2, t3;\n    evalSpectralTransmittance(col, mieExt550, ozoneScale, t0, t1, t2, t3);\n\n    vec3 rgb = spectralToLinearRGB(t0, t1, t2, t3) * visibility;\n    fragColor = vec4(rgb, visibility);\n}\n";
+            const SKYVIEW_LUT_FRAG = "\nprecision highp float;\nin vec2 vUv;\nout vec4 fragColor;\n\nuniform vec3 uSunDirection;\nuniform vec3 uMoonDirection;\nuniform float uMoonAmount;\nuniform float uHaze;\nuniform float uOzoneDU;\nuniform float uMultiScatter;\nuniform float uViewAltKm;\n\n\nconst float PI = 3.14159265359;\nconst float EARTH_RADIUS_KM = 6360.0;\nconst float ATMOS_HEIGHT_KM = 100.0;\nconst float ATMOS_RADIUS_KM = 6460.0;\nconst float H_RAYLEIGH_KM = 8.00;\nconst float H_MIE_KM = 1.20;\nconst float OZONE_CENTER_KM = 25.00;\nconst float OZONE_HALF_WIDTH_KM = 15.00;\nconst float MIE_ALBEDO = 0.900;\nconst float MIE_G = 0.760;\n\n// 16 wavelengths (405..675 nm) packed into 4 vec4 lanes\nconst vec4 BETA_R0 = vec4(0.0456599, 0.0382369, 0.0322583, 0.0274003);\nconst vec4 BETA_R1 = vec4(0.0234205, 0.0201355, 0.0174049, 0.0151205);\nconst vec4 BETA_R2 = vec4(0.0131976, 0.0115700, 0.0101849, 0.0090003);\nconst vec4 BETA_R3 = vec4(0.0079825, 0.0071041, 0.0063428, 0.0056806);\n\nconst vec4 MIE_FAC0 = vec4(1.4886067, 1.4067892, 1.3326047, 1.2650713);\nconst vec4 MIE_FAC1 = vec4(1.2033656, 1.1467922, 1.0947600, 1.0467636);\nconst vec4 MIE_FAC2 = vec4(1.0023686, 0.9611995, 0.9229302, 0.8872765);\nconst vec4 MIE_FAC3 = vec4(0.8539893, 0.8228494, 0.7936637, 0.7662608);\n\nconst vec4 BETA_O0 = vec4(0.0000167, 0.0000347, 0.0000857, 0.0001877);\nconst vec4 BETA_O1 = vec4(0.0003633, 0.0006083, 0.0009140, 0.0013297);\nconst vec4 BETA_O2 = vec4(0.0018187, 0.0023867, 0.0025067, 0.0028144);\nconst vec4 BETA_O3 = vec4(0.0021600, 0.0016190, 0.0011437, 0.0007733);\n\nconst vec4 W_TO_R0 = vec4(0.0033575, 0.0204145, 0.0404859, 0.0018476);\nconst vec4 W_TO_R1 = vec4(-0.0391281, -0.0860181, -0.1319175, -0.1284505);\nconst vec4 W_TO_R2 = vec4(-0.0274487, 0.1307908, 0.2853883, 0.3642778);\nconst vec4 W_TO_R3 = vec4(0.3066935, 0.1738682, 0.0677507, 0.0180881);\n\nconst vec4 W_TO_G0 = vec4(-0.0026010, -0.0208663, -0.0411169, -0.0193311);\nconst vec4 W_TO_G1 = vec4(0.0260847, 0.0894141, 0.1847781, 0.2645625);\nconst vec4 W_TO_G2 = vec4(0.2564308, 0.1924922, 0.1005066, 0.0160140);\nconst vec4 W_TO_G3 = vec4(-0.0211640, -0.0181608, -0.0064224, -0.0006205);\n\nconst vec4 W_TO_B0 = vec4(0.0200853, 0.1654721, 0.3446070, 0.3393836);\nconst vec4 W_TO_B1 = vec4(0.1885729, 0.0620192, 0.0048919, -0.0244672);\nconst vec4 W_TO_B2 = vec4(-0.0320454, -0.0288967, -0.0206125, -0.0112049);\nconst vec4 W_TO_B3 = vec4(-0.0047587, -0.0018657, -0.0008154, -0.0003655);\n\nfloat hazeToMieBeta550(float haze) {\n    float c = clamp(haze, 0.0, 1.0);\n    return 0.0022 + c * c * 0.022 + c * 0.009;\n}\n\nfloat densityRayleigh(float altKm) {\n    return exp(-max(altKm, 0.0) / H_RAYLEIGH_KM);\n}\n\nfloat densityMie(float altKm) {\n    return exp(-max(altKm, 0.0) / H_MIE_KM);\n}\n\nfloat densityOzone(float altKm) {\n    return max(0.0, 1.0 - abs(altKm - OZONE_CENTER_KM) / OZONE_HALF_WIDTH_KM);\n}\n\nfloat raySphereDist(float r, float mu, float radius) {\n    float disc = r * r * (mu * mu - 1.0) + radius * radius;\n    return disc < 0.0 ? -1.0 : max(0.0, -r * mu + sqrt(disc));\n}\n\nfloat rayGroundDist(float r, float mu) {\n    if (r <= EARTH_RADIUS_KM + 1e-4 && mu < 0.0) return 0.0;\n    float disc = r * r * (mu * mu - 1.0) + EARTH_RADIUS_KM * EARTH_RADIUS_KM;\n    if (disc < 0.0) return -1.0;\n    float d = -r * mu - sqrt(disc);\n    return d >= 0.0 ? d : -1.0;\n}\n\n// Integrate column densities along ray from altitude h, zenith cosine mu to TOA\nvec3 integrateColumnDensities(float altKm, float mu, int steps) {\n    float r = EARTH_RADIUS_KM + clamp(altKm, 0.0, ATMOS_HEIGHT_KM - 0.01);\n    float len = raySphereDist(r, clamp(mu, -1.0, 1.0), ATMOS_RADIUS_KM);\n    if (len <= 0.0) return vec3(0.0);\n    float dt = len / float(steps);\n    vec3 sum = vec3(0.0);\n    for (int i = 0; i < 40; i++) {\n        if (i >= steps) break;\n        float t = (float(i) + 0.5) * dt;\n        float dist = sqrt(r * r + t * t + 2.0 * r * mu * t);\n        float h = max(0.0, dist - EARTH_RADIUS_KM);\n        sum += vec3(densityRayleigh(h), densityMie(h), densityOzone(h)) * dt;\n    }\n    return sum;\n}\n\n// Convert 16-band spectral radiance (4 vec4s) to linear sRGB via CIE 1931 basis\nvec3 spectralToLinearRGB(vec4 s0, vec4 s1, vec4 s2, vec4 s3) {\n    float r = dot(s0, W_TO_R0) + dot(s1, W_TO_R1) + dot(s2, W_TO_R2) + dot(s3, W_TO_R3);\n    float g = dot(s0, W_TO_G0) + dot(s1, W_TO_G1) + dot(s2, W_TO_G2) + dot(s3, W_TO_G3);\n    float b = dot(s0, W_TO_B0) + dot(s1, W_TO_B1) + dot(s2, W_TO_B2) + dot(s3, W_TO_B3);\n    return max(vec3(r, g, b), vec3(0.0));\n}\n\n// Evaluate 16-band transmittance from integrated column densities\nvoid evalSpectralTransmittance(vec3 col, float mieExt550, float ozoneScale,\n                               out vec4 t0, out vec4 t1, out vec4 t2, out vec4 t3) {\n    t0 = exp(-(BETA_R0 * col.x + mieExt550 * MIE_FAC0 * col.y + BETA_O0 * ozoneScale * col.z));\n    t1 = exp(-(BETA_R1 * col.x + mieExt550 * MIE_FAC1 * col.y + BETA_O1 * ozoneScale * col.z));\n    t2 = exp(-(BETA_R2 * col.x + mieExt550 * MIE_FAC2 * col.y + BETA_O2 * ozoneScale * col.z));\n    t3 = exp(-(BETA_R3 * col.x + mieExt550 * MIE_FAC3 * col.y + BETA_O3 * ozoneScale * col.z));\n}\n\n// Non-linear UV mapping concentrating resolution near horizon and troposphere\nvec2 transmittanceParamsToUv(float altKm, float mu) {\n    float v = sqrt(clamp(altKm / ATMOS_HEIGHT_KM, 0.0, 1.0));\n    float r = EARTH_RADIUS_KM + max(altKm, 0.0);\n    float horizonMu = -sqrt(max(0.0, 1.0 - (EARTH_RADIUS_KM / r) * (EARTH_RADIUS_KM / r)));\n    // Signed sqrt around horizon concentrates texels at twilight angles [-5..+15 deg]\n    float d = mu - horizonMu;\n    float u = clamp(0.5 + sign(d) * sqrt(abs(d)) * 0.48, 0.0, 1.0);\n    return vec2(u, v);\n}\n\nvoid uvToTransmittanceParams(vec2 uv, out float altKm, out float mu) {\n    altKm = uv.y * uv.y * ATMOS_HEIGHT_KM;\n    float r = EARTH_RADIUS_KM + max(altKm, 0.0);\n    float horizonMu = -sqrt(max(0.0, 1.0 - (EARTH_RADIUS_KM / r) * (EARTH_RADIUS_KM / r)));\n    float s = (uv.x - 0.5) / 0.48;\n    mu = clamp(horizonMu + sign(s) * s * s, -1.0, 1.0);\n}\n\nfloat rayleighPhase(float cosTheta) {\n    return (3.0 / (16.0 * PI)) * (1.0 + cosTheta * cosTheta);\n}\n\n// Cornette-Shanks Mie aerosol phase function\nfloat miePhaseCS(float cosTheta, float g) {\n    float g2 = g * g;\n    float num = 3.0 * (1.0 - g2) * (1.0 + cosTheta * cosTheta);\n    float den = 8.0 * PI * (2.0 + g2) * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 1e-4), 1.5);\n    return num / den;\n}\n\n// Equirectangular UV mapping for Sky-View & Irradiance LUTs\nvec2 dirToEquirectUv(vec3 dir) {\n    float u = atan(dir.z, dir.x) / (2.0 * PI) + 0.5;\n    // Concentrate sky-view texels near the horizon via signed square-root elevation mapping\n    float y = clamp(dir.y, -1.0, 1.0);\n    float v = 0.5 + 0.5 * sign(y) * sqrt(abs(y));\n    return vec2(u, v);\n}\n\nvec3 equirectUvToDir(vec2 uv) {\n    float phi = (uv.x - 0.5) * 2.0 * PI;\n    float s = uv.y * 2.0 - 1.0;\n    float y = sign(s) * s * s;\n    float sinTheta = sqrt(max(0.0, 1.0 - y * y));\n    return vec3(cos(phi) * sinTheta, y, sin(phi) * sinTheta);\n}\n\n\nvec3 integrateSkyView(vec3 viewDir, vec3 lightDir, float lightScale) {\n    float r0 = EARTH_RADIUS_KM + clamp(uViewAltKm, 0.08, 40.0);\n    float groundDist = rayGroundDist(r0, viewDir.y);\n    float exitDist = raySphereDist(r0, viewDir.y, ATMOS_RADIUS_KM);\n    bool hitGround = groundDist >= 0.0;\n    float maxDist = hitGround ? groundDist : exitDist;\n    if (maxDist <= 0.0) return vec3(0.0);\n\n    float ozoneScale = max(uOzoneDU, 0.0) / 300.0;\n    float mieScat550 = hazeToMieBeta550(uHaze);\n    float mieExt550 = mieScat550 / MIE_ALBEDO;\n\n    float cosTheta = dot(viewDir, lightDir);\n    float pR = rayleighPhase(cosTheta);\n    float pM = miePhaseCS(cosTheta, MIE_G);\n    float pIso = 1.0 / (4.0 * PI);\n\n    const int STEPS = 20;\n    vec4 tauV0 = vec4(0.0), tauV1 = vec4(0.0), tauV2 = vec4(0.0), tauV3 = vec4(0.0);\n    vec4 lum0 = vec4(0.0), lum1 = vec4(0.0), lum2 = vec4(0.0), lum3 = vec4(0.0);\n    // Track isotropic multi-scattering energy accumulation across the atmospheric column\n    vec4 ms0 = vec4(0.0), ms1 = vec4(0.0), ms2 = vec4(0.0), ms3 = vec4(0.0);\n\n    // Non-linear step distribution concentrates samples in lower atmosphere & ozone layer\n    float prevT = 0.0;\n    for (int i = 0; i < STEPS; i++) {\n        float f = (float(i) + 0.5) / float(STEPS);\n        float t = maxDist * f * f;\n        float tEnd = maxDist * ((float(i) + 1.0) / float(STEPS)) * ((float(i) + 1.0) / float(STEPS));\n        float dt = max(tEnd - prevT, 0.001);\n        prevT = tEnd;\n\n        vec3 p = vec3(0.0, r0, 0.0) + viewDir * t;\n        float pr = length(p);\n        float alt = max(0.0, pr - EARTH_RADIUS_KM);\n\n        float rhoR = densityRayleigh(alt);\n        float rhoM = densityMie(alt);\n        float rhoO = densityOzone(alt);\n\n        vec3 up = p / pr;\n        float sunMu = dot(up, lightDir);\n        float rHorizonMu = -sqrt(max(0.0, 1.0 - (EARTH_RADIUS_KM / pr) * (EARTH_RADIUS_KM / pr)));\n        // Soft solar disc + ~0.57 deg horizon refraction\n        float vis = smoothstep(rHorizonMu - 0.006, rHorizonMu + 0.006, clamp(sunMu + 0.010, -1.0, 1.0));\n\n        vec4 tS0 = vec4(0.0), tS1 = vec4(0.0), tS2 = vec4(0.0), tS3 = vec4(0.0);\n        if (vis > 0.001) {\n            vec3 sunCol = integrateColumnDensities(alt, max(sunMu, rHorizonMu - 0.003), 12);\n            evalSpectralTransmittance(sunCol, mieExt550, ozoneScale, tS0, tS1, tS2, tS3);\n            tS0 *= vis; tS1 *= vis; tS2 *= vis; tS3 *= vis;\n        }\n\n        // Local extinction & scattering coefficients in 4x vec4 spectral space\n        vec4 bR0 = BETA_R0 * rhoR, bR1 = BETA_R1 * rhoR, bR2 = BETA_R2 * rhoR, bR3 = BETA_R3 * rhoR;\n        vec4 bMs0 = mieScat550 * MIE_FAC0 * rhoM, bMs1 = mieScat550 * MIE_FAC1 * rhoM;\n        vec4 bMs2 = mieScat550 * MIE_FAC2 * rhoM, bMs3 = mieScat550 * MIE_FAC3 * rhoM;\n        vec4 bMe0 = mieExt550 * MIE_FAC0 * rhoM, bMe1 = mieExt550 * MIE_FAC1 * rhoM;\n        vec4 bMe2 = mieExt550 * MIE_FAC2 * rhoM, bMe3 = mieExt550 * MIE_FAC3 * rhoM;\n        vec4 bO0 = BETA_O0 * ozoneScale * rhoO, bO1 = BETA_O1 * ozoneScale * rhoO;\n        vec4 bO2 = BETA_O2 * ozoneScale * rhoO, bO3 = BETA_O3 * ozoneScale * rhoO;\n\n        vec4 ext0 = bR0 + bMe0 + bO0;\n        vec4 ext1 = bR1 + bMe1 + bO1;\n        vec4 ext2 = bR2 + bMe2 + bO2;\n        vec4 ext3 = bR3 + bMe3 + bO3;\n\n        vec4 sT0 = exp(-ext0 * dt), sT1 = exp(-ext1 * dt), sT2 = exp(-ext2 * dt), sT3 = exp(-ext3 * dt);\n        vec4 vT0 = exp(-tauV0), vT1 = exp(-tauV1), vT2 = exp(-tauV2), vT3 = exp(-tauV3);\n\n        // Single scattering with energy-conserving analytic step integral\n        vec4 sc0 = (bR0 * pR + bMs0 * pM) * tS0;\n        vec4 sc1 = (bR1 * pR + bMs1 * pM) * tS1;\n        vec4 sc2 = (bR2 * pR + bMs2 * pM) * tS2;\n        vec4 sc3 = (bR3 * pR + bMs3 * pM) * tS3;\n\n        lum0 += vT0 * (sc0 - sc0 * sT0) / max(ext0, vec4(1e-6));\n        lum1 += vT1 * (sc1 - sc1 * sT1) / max(ext1, vec4(1e-6));\n        lum2 += vT2 * (sc2 - sc2 * sT2) / max(ext2, vec4(1e-6));\n        lum3 += vT3 * (sc3 - sc3 * sT3) / max(ext3, vec4(1e-6));\n\n        // 2nd+ order atmospheric multiple scattering (Hillaire 2020 isotropic energy series).\n        // Evaluated with vertical ozone-filtered airmass so twilight multi-bounce stays luminous\n        // blue-violet/rose instead of collapsing into dark muddy brown.\n        vec3 msCol = integrateColumnDensities(alt + 1.5, clamp(sunMu + 0.08, -0.05, 1.0), 8);\n        vec4 tM0, tM1, tM2, tM3;\n        evalSpectralTransmittance(msCol, mieExt550, ozoneScale, tM0, tM1, tM2, tM3);\n        float msVis = smoothstep(-0.22, 0.08, sunMu);\n        vec4 scMs0 = (bR0 + bMs0) * pIso * tM0 * msVis;\n        vec4 scMs1 = (bR1 + bMs1) * pIso * tM1 * msVis;\n        vec4 scMs2 = (bR2 + bMs2) * pIso * tM2 * msVis;\n        vec4 scMs3 = (bR3 + bMs3) * pIso * tM3 * msVis;\n        ms0 += vT0 * (scMs0 - scMs0 * sT0) / max(ext0, vec4(1e-6));\n        ms1 += vT1 * (scMs1 - scMs1 * sT1) / max(ext1, vec4(1e-6));\n        ms2 += vT2 * (scMs2 - scMs2 * sT2) / max(ext2, vec4(1e-6));\n        ms3 += vT3 * (scMs3 - scMs3 * sT3) / max(ext3, vec4(1e-6));\n\n        tauV0 += ext0 * dt;\n        tauV1 += ext1 * dt;\n        tauV2 += ext2 * dt;\n        tauV3 += ext3 * dt;\n    }\n\n    // Multiple-scattering boost reflects Hillaire f_ms / (1 - f_ms) geometric series\n    // scaled by physical scattering albedo (~0.62 at low sun angles, ~0.42 midday)\n    float msGain = uMultiScatter * mix(1.05, 0.45, smoothstep(-0.04, 0.35, lightDir.y));\n    lum0 += ms0 * msGain;\n    lum1 += ms1 * msGain;\n    lum2 += ms2 * msGain;\n    lum3 += ms3 * msGain;\n\n    // Ground bounce contribution for downward view rays\n    if (hitGround) {\n        vec3 gCol = integrateColumnDensities(0.0, max(lightDir.y, -0.02), 8);\n        vec4 tg0, tg1, tg2, tg3;\n        evalSpectralTransmittance(gCol, mieExt550, ozoneScale, tg0, tg1, tg2, tg3);\n        float gVis = max(lightDir.y, 0.0);\n        vec4 gAlb0 = vec4(0.038, 0.042, 0.050, 0.056);\n        vec4 gAlb1 = vec4(0.062, 0.070, 0.076, 0.078);\n        vec4 gAlb2 = vec4(0.074, 0.068, 0.062, 0.058);\n        vec4 gAlb3 = vec4(0.054, 0.050, 0.046, 0.044);\n        lum0 += exp(-tauV0) * tg0 * gAlb0 * (gVis / PI + 0.018 * msGain);\n        lum1 += exp(-tauV1) * tg1 * gAlb1 * (gVis / PI + 0.018 * msGain);\n        lum2 += exp(-tauV2) * tg2 * gAlb2 * (gVis / PI + 0.018 * msGain);\n        lum3 += exp(-tauV3) * tg3 * gAlb3 * (gVis / PI + 0.018 * msGain);\n    }\n\n    return spectralToLinearRGB(lum0, lum1, lum2, lum3) * lightScale;\n}\n\nvoid main() {\n    vec2 uv = vUv * 0.5 + 0.5;\n    vec3 dir = equirectUvToDir(uv);\n    // Physical solar radiance scale calibrated against cloud albedo & EV auto-exposure\n    vec3 col = integrateSkyView(dir, normalize(uSunDirection), 14.0);\n    if (uMoonAmount > 0.001) {\n        vec3 moonCol = integrateSkyView(dir, normalize(uMoonDirection), 0.14 * uMoonAmount);\n        // Subtle cool starlight/airglow floor so deep night sky never goes pure flat black\n        col += moonCol + vec3(0.0008, 0.0013, 0.0028) * uMoonAmount;\n    }\n    fragColor = vec4(max(col, vec3(0.0)), 1.0);\n}\n";
+            const IRRADIANCE_LUT_FRAG = "\nprecision highp float;\nin vec2 vUv;\nout vec4 fragColor;\n\nuniform sampler2D uSkyViewLUT;\nconst float PI = 3.14159265359;\n\nvec2 dirToEquirectUv(vec3 dir) {\n    float u = atan(dir.z, dir.x) / (2.0 * PI) + 0.5;\n    float y = clamp(dir.y, -1.0, 1.0);\n    float v = 0.5 + 0.5 * sign(y) * sqrt(abs(y));\n    return vec2(u, v);\n}\n\nvec3 equirectUvToDir(vec2 uv) {\n    float phi = (uv.x - 0.5) * 2.0 * PI;\n    float s = uv.y * 2.0 - 1.0;\n    float y = sign(s) * s * s;\n    float sinTheta = sqrt(max(0.0, 1.0 - y * y));\n    return vec3(cos(phi) * sinTheta, y, sin(phi) * sinTheta);\n}\n\nvoid main() {\n    vec2 uv = vUv * 0.5 + 0.5;\n    vec3 N = normalize(equirectUvToDir(uv));\n    vec3 upRef = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);\n    vec3 T = normalize(cross(upRef, N));\n    vec3 B = cross(N, T);\n\n    vec3 sum = vec3(0.0);\n    float totalW = 0.0;\n    const int PHI_STEPS = 12;\n    const int THETA_STEPS = 6;\n    for (int i = 0; i < PHI_STEPS; i++) {\n        float phi = (float(i) + 0.5) / float(PHI_STEPS) * 2.0 * PI;\n        float cPhi = cos(phi), sPhi = sin(phi);\n        for (int j = 0; j < THETA_STEPS; j++) {\n            float theta = (float(j) + 0.5) / float(THETA_STEPS) * (PI * 0.5);\n            float sTh = sin(theta), cTh = cos(theta);\n            vec3 dir = normalize(T * (cPhi * sTh) + B * (sPhi * sTh) + N * cTh);\n            vec3 rad = texture(uSkyViewLUT, dirToEquirectUv(dir)).rgb;\n            float w = cTh * sTh;\n            sum += rad * w;\n            totalW += w;\n        }\n    }\n    vec3 irradiance = sum / max(totalW, 1e-5);\n    fragColor = vec4(irradiance, 1.0);\n}\n";
+            const DISPLAY_TONEMAP_FRAG = "\nprecision highp float;\nvarying vec2 vUv;\n\nuniform sampler2D uSource;\nuniform float uExposureEV;\nuniform float uToneMapMode;   // 0 = AgX, 1 = AgX Punchy, 2 = ACES Filmic, 3 = Legacy bypass\nuniform float uSkipToneMap;   // 1 when Notan or legacy raw mode already encoded\n\nvec3 agxDefaultContrastApprox(vec3 x) {\n    vec3 x2 = x * x;\n    vec3 x4 = x2 * x2;\n    return + 15.5     * x4 * x2\n           - 40.14    * x4 * x\n           + 31.96    * x4\n           - 6.868    * x2 * x\n           + 0.4298   * x2\n           + 0.1191   * x\n           - 0.00232;\n}\n\nvec3 toneMapAgx(vec3 color, bool punchy) {\n    const mat3 agx_mat = mat3(\n        0.842479062253094, 0.0423282422610123, 0.0423756549057051,\n        0.0784335999999992, 0.878468636469772, 0.0784336,\n        0.0792237451477643, 0.0791661274605434, 0.879142973793104\n    );\n    const mat3 agx_mat_inv = mat3(\n        1.19687900512017, -0.0528968517574562, -0.0529716355144438,\n        -0.0980208811401368, 1.15190312990417, -0.0980434501171241,\n        -0.0990297440797205, -0.0989611768448433, 1.15107367264116\n    );\n    const float minEv = -12.47393;\n    const float maxEv = 4.026069;\n\n    vec3 v = agx_mat * max(color, vec3(1e-6));\n    v = clamp(log2(max(v, vec3(1e-10))), minEv, maxEv);\n    v = (v - minEv) / (maxEv - minEv);\n    v = agxDefaultContrastApprox(v);\n    v = agx_mat_inv * v;\n    v = pow(max(v, vec3(0.0)), vec3(2.2));\n\n    if (punchy) {\n        float luma = dot(v, vec3(0.2126, 0.7152, 0.0722));\n        vec3 power = pow(max(v, vec3(0.0)), vec3(1.16));\n        v = max(luma + 1.24 * (power - luma), vec3(0.0));\n    }\n    return clamp(v, 0.0, 1.0);\n}\n\nvec3 toneMapAces(vec3 x) {\n    const float a = 2.51;\n    const float b = 0.03;\n    const float c = 2.43;\n    const float d = 0.59;\n    const float e = 0.14;\n    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);\n}\n\nvec3 linearToSrgb(vec3 c) {\n    c = clamp(c, 0.0, 1.0);\n    vec3 lo = c * 12.92;\n    vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;\n    return mix(lo, hi, step(vec3(0.0031308), c));\n}\n\nvoid main() {\n    vec4 src = texture2D(uSource, vUv);\n    if (uSkipToneMap > 0.5) {\n        gl_FragColor = vec4(clamp(src.rgb, 0.0, 1.0), 1.0);\n        return;\n    }\n    vec3 hdr = max(src.rgb, vec3(0.0)) * exp2(uExposureEV);\n    vec3 mapped;\n    if (uToneMapMode < 0.5) mapped = toneMapAgx(hdr, false);\n    else if (uToneMapMode < 1.5) mapped = toneMapAgx(hdr, true);\n    else mapped = toneMapAces(hdr);\n    gl_FragColor = vec4(linearToSrgb(mapped), 1.0);\n}\n";
+            function computeAutoExposureEV(sunElevationDeg, haze) {
+                const tDay = Math.max(0, Math.min(1, (sunElevationDeg + 1.5) / 26));
+                const tTwilight = Math.max(0, Math.min(1, (sunElevationDeg + 11) / 11));
+                const baseEv = 2.95 - tTwilight * 1.1 - tDay * 1.05;
+                return baseEv + haze * 0.08;
+            }
             const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
             const canvas = query('#view');
             const sharedUniforms = {};
@@ -3554,6 +3767,14 @@ void main() {
             let passScene;
             let fullscreenQuad;
             let noiseTarget;
+            let transmittanceTarget;
+            let skyViewTarget;
+            let irradianceTarget;
+            let transmittanceMat;
+            let skyViewMat;
+            let irradianceMat;
+            let lastTransKey = '';
+            let lastSkyKey = '';
             let hasRenderedFirstFrame = false;
             let waitStartTime = startTime;
             let loadTimer = 0;
@@ -3662,7 +3883,6 @@ void main() {
                     magFilter: THREE.LinearFilter,
                     wrapS: THREE.RepeatWrapping,
                     wrapT: THREE.RepeatWrapping,
-                    wrapR: THREE.RepeatWrapping,
                     depthBuffer: false,
                     stencilBuffer: false,
                     generateMipmaps: false,
@@ -4480,6 +4700,12 @@ void main() {
                 }
                 // screen and accumulation buffers use one colour space, so each cloud shader compiles once, not twice
                 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+                try {
+                    const glCtx = renderer.getContext();
+                    const dbg = glCtx.getExtension('WEBGL_debug_renderer_info');
+                    const gpuName = String(glCtx.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : glCtx.RENDERER) || '');
+                    window.__isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpuName);
+                } catch {}
                 accumTextureType =
                     renderer.capabilities.isWebGL2 &&
                     (renderer.extensions.has('EXT_color_buffer_float') ||
@@ -4522,6 +4748,8 @@ void main() {
                     'uBillowStrength',
                     'uSeed',
                     'uHaze',
+                    'uUseLegacyModel',
+                    'uMultiScatter',
                     'uRayStrength',
                     'uRenderMode',
                     'uToonBands',
@@ -4581,10 +4809,55 @@ void main() {
                 camera = new THREE.Camera();
                 fullscreenQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
                 passScene = new THREE.Scene().add(fullscreenQuad);
-                for (const name of ['uNoiseVolume', 'uVdbVolume', 'uBlueNoise', 'uReliefMap'])
+                for (const name of ['uNoiseVolume', 'uVdbVolume', 'uBlueNoise', 'uReliefMap', 'uTransmittanceLUT', 'uSkyViewLUT', 'uIrradianceLUT'])
                     sharedUniforms[name] = {
                         value: null,
                     };
+                transmittanceTarget = createRenderTarget(256, 64, accumTextureType, THREE.LinearFilter);
+                skyViewTarget = createRenderTarget(192, 96, accumTextureType, THREE.LinearFilter);
+                skyViewTarget.texture.wrapS = THREE.RepeatWrapping;
+                irradianceTarget = createRenderTarget(32, 16, accumTextureType, THREE.LinearFilter);
+                irradianceTarget.texture.wrapS = THREE.RepeatWrapping;
+                transmittanceMat = new THREE.ShaderMaterial({
+                    glslVersion: THREE.GLSL3,
+                    vertexShader: FULLSCREEN_VERTEX_SHADER,
+                    fragmentShader: TRANSMITTANCE_LUT_FRAG,
+                    uniforms: {
+                        uHaze: { value: settings.haze },
+                        uOzoneDU: { value: settings.ozoneDU },
+                    },
+                    depthTest: false,
+                    depthWrite: false,
+                });
+                skyViewMat = new THREE.ShaderMaterial({
+                    glslVersion: THREE.GLSL3,
+                    vertexShader: FULLSCREEN_VERTEX_SHADER,
+                    fragmentShader: SKYVIEW_LUT_FRAG,
+                    uniforms: {
+                        uSunDirection: sharedUniforms.uSunDirection,
+                        uMoonDirection: sharedUniforms.uMoonDirection,
+                        uMoonAmount: sharedUniforms.uMoonAmount,
+                        uHaze: { value: settings.haze },
+                        uOzoneDU: { value: settings.ozoneDU },
+                        uMultiScatter: { value: settings.multiScatter },
+                        uViewAltKm: { value: 0.4 },
+                    },
+                    depthTest: false,
+                    depthWrite: false,
+                });
+                irradianceMat = new THREE.ShaderMaterial({
+                    glslVersion: THREE.GLSL3,
+                    vertexShader: FULLSCREEN_VERTEX_SHADER,
+                    fragmentShader: IRRADIANCE_LUT_FRAG,
+                    uniforms: {
+                        uSkyViewLUT: { value: skyViewTarget.texture },
+                    },
+                    depthTest: false,
+                    depthWrite: false,
+                });
+                sharedUniforms.uTransmittanceLUT.value = transmittanceTarget.texture;
+                sharedUniforms.uSkyViewLUT.value = skyViewTarget.texture;
+                sharedUniforms.uIrradianceLUT.value = irradianceTarget.texture;
                 // start the big cloud shader first, so it can build while the noise volume is baked
                 getCloudProgram(CLOUDS[settings.cloud].kind);
                 sharedUniforms.uNoiseVolume.value = buildNoise3D();
@@ -4646,6 +4919,20 @@ void main() {
                     copy: createPostMaterial(COPY_FRAGMENT_SHADER, {
                         uSource: {
                             value: null,
+                        },
+                    }),
+                    display: createPostMaterial(DISPLAY_TONEMAP_FRAG, {
+                        uSource: {
+                            value: null,
+                        },
+                        uExposureEV: {
+                            value: 1.5,
+                        },
+                        uToneMapMode: {
+                            value: 1,
+                        },
+                        uSkipToneMap: {
+                            value: 0,
                         },
                     }),
                 };
@@ -4937,6 +5224,26 @@ void main() {
                 // lighting colours and cloud form
                 sharedUniforms.uSunDirection.value.fromArray(light.sunDir);
                 sharedUniforms.uMoonDirection.value.fromArray(light.moonDir);
+                sharedUniforms.uMoonAmount.value = light.moonAmt;
+                const camAltKm = clamp((sharedUniforms.uCameraPosition.value.y - groundHeight) * metersPerUnit * 0.001, 0.2, 12.0);
+                const transKey = `${settings.haze.toFixed(3)}|${Math.round(settings.ozoneDU)}`;
+                if (transKey !== lastTransKey) {
+                    transmittanceMat.uniforms.uHaze.value = settings.haze;
+                    transmittanceMat.uniforms.uOzoneDU.value = settings.ozoneDU;
+                    drawPass(transmittanceMat, transmittanceTarget, true);
+                    lastTransKey = transKey;
+                    lastSkyKey = '';
+                }
+                const skyKey = `${transKey}|${light.elev.toFixed(2)}|${settings.az}|${settings.multiScatter.toFixed(2)}|${settings.moonlight}|${camAltKm.toFixed(1)}`;
+                if (skyKey !== lastSkyKey) {
+                    skyViewMat.uniforms.uHaze.value = settings.haze;
+                    skyViewMat.uniforms.uOzoneDU.value = settings.ozoneDU;
+                    skyViewMat.uniforms.uMultiScatter.value = settings.multiScatter;
+                    skyViewMat.uniforms.uViewAltKm.value = camAltKm;
+                    drawPass(skyViewMat, skyViewTarget, true);
+                    drawPass(irradianceMat, irradianceTarget, true);
+                    lastSkyKey = skyKey;
+                }
                 for (const [uniform, color] of [
                     [sharedUniforms.uSunColor, light.sun],
                     [sharedUniforms.uZenithColor, light.zen],
@@ -4970,10 +5277,11 @@ void main() {
                 }
                 const frameStart = performance.now();
                 const moving = hasRenderedFirstFrame && isMoving();
+                const baseRatio = window.__isSoftwareGl ? Math.min(settings.res, 0.72) : settings.res;
                 const pixelRatio = moving
-                    ? Math.min(settings.res, movingRatio)
+                    ? Math.min(baseRatio, movingRatio)
                     : hasRenderedFirstFrame
-                      ? settings.res
+                      ? baseRatio
                       : 0.5;
                 const renderWidth = Math.max(1, Math.round(canvasWidth * pixelRatio));
                 const renderHeight = Math.max(1, Math.round(canvasHeight * pixelRatio));
@@ -4984,7 +5292,7 @@ void main() {
                     lastRenderHeight = renderHeight;
                 }
                 const isAccumulating =
-                    settings.accum && !settings.ana && hasRenderedFirstFrame && !moving;
+                    settings.accum && !settings.ana && hasRenderedFirstFrame && !moving && !window.__isSoftwareGl;
                 const sampleIndex = isAccumulating && isAccumulationStep ? accumSampleCount : 0;
                 const idleDetailBoost = sampleIndex > 0 ? Math.min(0.65, sampleIndex * 0.06) : 0;
                 const detailLevel =
@@ -4992,7 +5300,9 @@ void main() {
                         ? settings.detail
                         : moving
                           ? settings.detail * 0.7
-                          : settings.detail + idleDetailBoost;
+                          : window.__isSoftwareGl
+                            ? settings.detail * 0.85
+                            : settings.detail + idleDetailBoost;
                 // low-discrepancy sub-pixel offset for each accumulated frame
                 if (sampleIndex > 0)
                     sharedUniforms.uSubpixelJitter.value.set(
@@ -5009,7 +5319,7 @@ void main() {
                     uSunElevation: light.sunElev,
                     uMoonAmount: light.moonAmt,
                     uRayStrength: settings.rayAmt,
-                    uRaySteps: moving ? 14 : 32,
+                    uRaySteps: moving || window.__isSoftwareGl ? 12 : 32,
                     uLensRays: settings.lensRays,
                     uAnvilSpread: settings.anvil,
                     uIsNoctilucent: +(settings.cloud === 'noct'),
@@ -5033,6 +5343,8 @@ void main() {
                     uBlobSize: clamp(settings.cbBlob, 0.5, 2),
                     uSeed: settings.seed,
                     uHaze: settings.haze,
+                    uUseLegacyModel: settings.renderModel === 'legacy' ? 1 : 0,
+                    uMultiScatter: settings.multiScatter,
                     uRenderMode: settings.mode,
                     uToonBands: settings.bands,
                     uRimStrength: settings.rim,
@@ -5048,13 +5360,22 @@ void main() {
                     uGrayscale: +(settings.ana && settings.gray),
                     uFrameIndex: sampleIndex,
                     uDetailScale: detailLevel,
-                    uMaxSteps: Math.min(480, Math.round(145 + detailLevel * 135)),
-                    uLightSteps: clamp(Math.round((moving ? 2 : 3.4) + detailLevel * 2.1), 3, 8),
+                    uMaxSteps: Math.min(480, Math.round((window.__isSoftwareGl ? 105 : 145) + detailLevel * (window.__isSoftwareGl ? 70 : 135))),
+                    uLightSteps: clamp(Math.round((moving || window.__isSoftwareGl ? 2.4 : 3.4) + detailLevel * (window.__isSoftwareGl ? 1.7 : 2.1)), 3, 8),
                 };
                 for (const [name, value] of Object.entries(scalarUniforms))
                     sharedUniforms[name].value = value;
+                const useLegacyModel = settings.renderModel === 'legacy';
+                const exposureEV = settings.autoExposure
+                    ? computeAutoExposureEV(light.elev, settings.haze)
+                    : settings.exposureEV;
+                const toneMode =
+                    settings.toneMap === 'agx' ? 0 : settings.toneMap === 'agx-punchy' ? 1 : 2;
+                postMaterials.display.uniforms.uExposureEV.value = exposureEV;
+                postMaterials.display.uniforms.uToneMapMode.value = toneMode;
+                postMaterials.display.uniforms.uSkipToneMap.value = useLegacyModel || settings.notan ? 1 : 0;
+                ensureAccumTargets(renderWidth, renderHeight);
                 if (isAccumulating) {
-                    ensureAccumTargets(renderWidth, renderHeight);
                     const destination = accumTargets[1 - accumIndex];
                     const previous = accumTargets[accumIndex];
                     sharedUniforms.uEyeOffset.value = 0;
@@ -5069,8 +5390,8 @@ void main() {
                     drawPass(postMaterials.accumulate, destination);
                     accumIndex = 1 - accumIndex;
                     accumSampleCount = sampleIndex + 1;
-                    postMaterials.copy.uniforms.uSource.value = destination.texture;
-                    drawPass(postMaterials.copy, null);
+                    postMaterials.display.uniforms.uSource.value = destination.texture;
+                    drawPass(postMaterials.display, null);
                 } else {
                     accumSampleCount = 0;
                     const anaglyphMasks = [
@@ -5095,10 +5416,12 @@ void main() {
                                 ? (anaglyphMasks[settings.glasses]?.[eyeIndex] ?? anaglyphMasks[0][eyeIndex])
                                 : [1, 1, 1],
                         );
-                        drawPass(cloudProgram.mat, null, !eyeIndex);
+                        drawPass(cloudProgram.mat, sampleTarget, !eyeIndex);
                         if (emissionProgram)
-                            renderFireBloom(emissionProgram, renderWidth, renderHeight, null);
+                            renderFireBloom(emissionProgram, renderWidth, renderHeight, sampleTarget);
                     });
+                    postMaterials.display.uniforms.uSource.value = sampleTarget.texture;
+                    drawPass(postMaterials.display, null);
                 }
                 const frameMs = performance.now() - frameStart;
                 // pace the next accumulation sample with a GPU fence where one is available
@@ -5167,7 +5490,8 @@ void main() {
                     accumSampleCount < MAX_ACCUM_SAMPLES
                         ? ` | ${accumSampleCount}/${MAX_ACCUM_SAMPLES} spp`
                         : '';
-                hudElement.textContent = `Heading ${((heading % 360) + 360) % 360}° | Tilt ${tilt}° | Sun ${Math.round(light.elev)}° | ${formatClock(secondsOfDay(settings.time), true)}${sampleText}`;
+                const modelTag = settings.renderModel === 'spectral' ? ` | Spectral O3 ${Math.round(settings.ozoneDU)} DU | EV ${(settings.autoExposure ? computeAutoExposureEV(light.elev, settings.haze) : settings.exposureEV).toFixed(2)}` : ' | Legacy';
+                hudElement.textContent = `Heading ${((heading % 360) + 360) % 360}° | Tilt ${tilt}° | Sun ${light.elev.toFixed(1)}° | ${formatClock(secondsOfDay(settings.time), true)}${modelTag}${sampleText}`;
             }
 
             // a canvas drag or a held slider counts, as does anything in the last moment (wheel, keys)
@@ -5211,7 +5535,7 @@ void main() {
                     context.fillStyle = '#16202b';
                     context.font = fontSize + 'px monospace';
                     context.fillText(
-                        `${CLOUDS[settings.cloud].label} | azimuth ${settings.az}° | ${formatClock(secondsOfDay(settings.time), true)} | ${RENDER_MODES[settings.mode][1]} | seed ${settings.seed}`,
+                        `${CLOUDS[settings.cloud].label} | ${settings.renderModel === 'spectral' ? `Spectral O3 ${Math.round(settings.ozoneDU)} DU` : 'Legacy'} | azimuth ${settings.az}° | ${formatClock(secondsOfDay(settings.time), true)} | ${RENDER_MODES[settings.mode][1]} | seed ${settings.seed}`,
                         fontSize,
                         output.height - fontSize * 0.65,
                     );
@@ -5345,10 +5669,15 @@ void main() {
                     } else if (needsRender) {
                         needsRender = false;
                         renderFrame(false);
+                        if (window.__isSoftwareGl) {
+                            setTimeout(() => requestAnimationFrame(loop), 80);
+                            return;
+                        }
                     } else if (
                         hasRenderedFirstFrame &&
                         settings.accum &&
                         !settings.ana &&
+                        !window.__isSoftwareGl &&
                         !pointers.size &&
                         accumSampleCount > 0 &&
                         accumSampleCount < MAX_ACCUM_SAMPLES
