@@ -989,11 +989,21 @@
     .slot-dock.open { display: flex; }
     .slot-dock-controls {
       width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      container-type: inline-size;
+    }
+    .dock-row {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 6px 10px;
+      gap: 8px;
+      min-width: 0;
+      padding: 2px;
+      overflow-x: auto;
     }
+    .dock-row > * { flex-shrink: 0; }
     .dock-title {
       font-size: 12px;
       font-weight: 700;
@@ -1007,18 +1017,31 @@
       gap: 5px;
       white-space: nowrap;
     }
+    .dock-row > .dock-group { flex: 1 1 0; max-width: 240px; }
     .dock-label { font-size: 10.5px; color: var(--text-secondary); }
-    .dock-slider { width: 64px; }
+    .dock-slider { flex: 1; width: 40px; min-width: 40px; }
     .dock-val {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
       font-size: 10.5px;
       color: var(--text-primary);
-      min-width: 29px;
+      min-width: 34px;
     }
     .dock-sep { width: 1px; height: 18px; background: var(--border); }
-    .dock-caption { width: 108px; padding: 4px 6px; font-size: 11px; }
+    .dock-row > select { flex: 0 1 100px; min-width: 60px; padding: 4px 6px; font-size: 11px; }
+    .dock-row > .dock-caption { flex: 1 1 90px; width: 90px; min-width: 60px; padding: 4px 6px; font-size: 11px; }
     .slot-dock .btn-sm { padding: 4px 8px; font-size: 11px; }
+    #dockClose { margin-left: auto; }
+    /* Narrow stage: icon-only buttons (names stay available to screen readers) */
+    @container (max-width: 620px) {
+      .dock-row { gap: 6px; }
+      .dock-title { min-width: 0; }
+      .dock-row .btn-sm span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
+    @container (max-width: 460px) {
+      .dock-val { display: none; }
+      .dock-sep { display: none; }
+    }
     .ico { width: 13px; height: 13px; display: inline-block; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: square; stroke-linejoin: miter; }
     .nav-btn { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -1650,26 +1673,11 @@
 
       <div class="slot-dock" id="slotDock" role="region" aria-label="Selected slot controls">
         <div class="slot-dock-controls" id="slotDockControls">
-          <span class="dock-title" id="dockTitle">January</span>
-          <button type="button" class="btn btn-sm btn-accent" id="dockUpload"><svg class="ico" viewBox="0 0 16 16"><path d="M8 10V2M4.5 5.5L8 2l3.5 3.5M2 12v2h12v-2"/></svg><span>Upload</span></button>
-          <div class="dock-sep"></div>
-          <div class="dock-group">
-            <span class="dock-label">Zoom</span>
-            <input type="range" class="dock-slider" id="dockZoom" min="0.5" max="4" step="0.02" aria-label="Slot image zoom" />
-            <span class="dock-val" id="dockZoomVal">1.0×</span>
-          </div>
-          <div class="dock-group">
-            <span class="dock-label">Slot Pad</span>
-            <input type="range" class="dock-slider" id="dockPad" min="0" max="40" step="1" aria-label="Slot inner spacing" />
-            <span class="dock-val" id="dockPadVal">0px</span>
-          </div>
-          <div class="dock-group">
-            <span class="dock-label">Rotate</span>
-            <input type="range" class="dock-slider" id="dockRot" min="-180" max="180" step="1" aria-label="Slot image rotation" />
-            <span class="dock-val" id="dockRotVal">0°</span>
-          </div>
-          <div class="dock-sep"></div>
-          <select class="select" id="dockFilter" style="width:90px; padding:4px 6px; font-size:11px;" aria-label="Slot image filter">
+          <div class="dock-row">
+            <span class="dock-title" id="dockTitle">January</span>
+            <button type="button" class="btn btn-sm btn-accent" id="dockUpload" title="Upload or replace artwork"><svg class="ico" viewBox="0 0 16 16"><path d="M8 10V2M4.5 5.5L8 2l3.5 3.5M2 12v2h12v-2"/></svg><span>Upload</span></button>
+            <input class="input dock-caption" id="dockCaption" type="text" placeholder="Piece title…" maxlength="40" aria-label="Slot piece caption" />
+            <select class="select" id="dockFilter" aria-label="Slot image filter">
             <option value="none">Original</option>
             <option value="bw">B&amp;W</option>
             <option value="warm">Warm</option>
@@ -1678,15 +1686,33 @@
             <option value="vivid">Vivid</option>
             <option value="soft">Soft</option>
           </select>
-          <input class="input dock-caption" id="dockCaption" type="text" placeholder="Piece title…" maxlength="40" aria-label="Slot piece caption" />
-          <button type="button" class="btn btn-sm" id="dockFitMode" title="Toggle cover or contain fit"><svg class="ico" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Cover</span></button>
-          <button type="button" class="btn btn-sm" id="dockFlip" title="Flip horizontally"><svg class="ico" viewBox="0 0 16 16"><path d="M8 2v12M5 4L2 8l3 4zM11 4l3 4-3 4z"/></svg><span>Flip</span></button>
-          <select class="select" id="dockSwap" style="width:100px; padding:4px 6px; font-size:11px;" aria-label="Swap with another month">
+            <select class="select" id="dockSwap" aria-label="Swap with another month">
             <option value="">Swap with…</option>
           </select>
-          <button type="button" class="btn btn-sm" id="dockResetCrop" title="Reset crop and adjustments"><svg class="ico" viewBox="0 0 16 16"><path d="M3 8a5 5 0 109-3M12 2v3h-3"/></svg><span>Reset</span></button>
-          <button type="button" class="btn btn-sm btn-danger" id="dockRemove" title="Remove artwork"><svg class="ico" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2h4v2M4 4l1 10h6l1-10"/></svg><span>Remove</span></button>
-          <button type="button" class="btn btn-ghost btn-sm" id="dockClose" aria-label="Close slot bar">✕</button>
+            <button type="button" class="btn btn-sm btn-danger" id="dockRemove" title="Remove artwork"><svg class="ico" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2h4v2M4 4l1 10h6l1-10"/></svg><span>Remove</span></button>
+            <button type="button" class="btn btn-ghost btn-sm" id="dockClose" aria-label="Close slot bar">✕</button>
+          </div>
+          <div class="dock-row">
+            <div class="dock-group">
+              <span class="dock-label">Size</span>
+              <input type="range" class="dock-slider" id="dockZoom" min="-1" max="1" step="0.005" aria-label="Artwork size" />
+              <span class="dock-val" id="dockZoomVal">100%</span>
+            </div>
+            <div class="dock-group">
+              <span class="dock-label">Rotate</span>
+              <input type="range" class="dock-slider" id="dockRot" min="-180" max="180" step="1" aria-label="Slot image rotation" />
+              <span class="dock-val" id="dockRotVal">0°</span>
+            </div>
+            <div class="dock-group">
+              <span class="dock-label">Slot Pad</span>
+              <input type="range" class="dock-slider" id="dockPad" min="0" max="40" step="1" aria-label="Slot inner spacing" />
+              <span class="dock-val" id="dockPadVal">0px</span>
+            </div>
+            <div class="dock-sep"></div>
+            <button type="button" class="btn btn-sm" id="dockFitMode" title="Toggle cover or contain fit"><svg class="ico" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Cover</span></button>
+            <button type="button" class="btn btn-sm" id="dockFlip" title="Flip horizontally"><svg class="ico" viewBox="0 0 16 16"><path d="M8 2v12M5 4L2 8l3 4zM11 4l3 4-3 4z"/></svg><span>Flip</span></button>
+            <button type="button" class="btn btn-sm" id="dockResetCrop" title="Reset crop and adjustments"><svg class="ico" viewBox="0 0 16 16"><path d="M3 8a5 5 0 109-3M12 2v3h-3"/></svg><span>Reset</span></button>
+          </div>
         </div>
       </div>
     </section>
@@ -2306,6 +2332,10 @@
         }
       }
     }
+
+    const ART_SCALE_MIN = 0.1;
+    const ART_SCALE_MAX = 10;
+    const clampArtScale = (v) => clamp(+v.toFixed(3), ART_SCALE_MIN, ART_SCALE_MAX);
 
     function computeImagePlacement(slot, boxW, boxH) {
       if (!slot.imgW || !slot.imgH) return { x: 0, y: 0, w: boxW, h: boxH };
@@ -3044,6 +3074,7 @@
         const ah = isRegHex ? Math.max(8, aw * (2 / Math.sqrt(3)) / hexAspect) : Math.max(8, geom.h - inset * 2);
         const ax = lx + (geom.w - aw) / 2;
         const ay = ly + (geom.h - ah) / 2;
+        geom.art = { x: ax, y: ay, w: aw, h: ah }; // relative to slot center; used by the editor overlay
 
         ctx.save();
         buildShapePath(ctx, shape, ax, ay, aw, ah, Math.max(0, state.radius * scaleFactor - inset * 0.6));
@@ -3832,33 +3863,33 @@
         attachSlotEvents(btn, geom, sx, sy);
         overlay.appendChild(btn);
 
-        // If selected and has image, draw dashed visual crop bounds & draggable corner resize handles
-        if (selectedSlot === geom.index && s.imageData) {
-          const sf = Math.min(rW, rH) / 1600;
-          const inset = ((s.padding || 0) * sf * 1.6 + state.matWidth * sf) * sx;
-          const slotDispX = geom.x * sx + inset;
-          const slotDispY = geom.y * sy + inset;
-          const slotDispW = Math.max(8, geom.w * sx - inset * 2);
-          const slotDispH = Math.max(8, geom.h * sy - inset * 2);
-          const placement = computeImagePlacement(s, slotDispW, slotDispH);
+        // If selected and has image, draw dashed image bounds & draggable corner resize handles
+        if (selectedSlot === geom.index && s.imageData && geom.art) {
+          const artW = geom.art.w * sx;
+          const artH = geom.art.h * sy;
+          const placement = computeImagePlacement(s, artW, artH);
+          // Image center relative to the slot center, then turned with the slot
+          const dx = (geom.art.x + geom.art.w / 2) * sx + s.offsetX * artW;
+          const dy = (geom.art.y + geom.art.h / 2) * sy + s.offsetY * artH;
+          const a = ((geom.angle || 0) * Math.PI) / 180;
+          const cx = (geom.x + geom.w / 2) * sx + dx * Math.cos(a) - dy * Math.sin(a);
+          const cy = (geom.y + geom.h / 2) * sy + dx * Math.sin(a) + dy * Math.cos(a);
 
           const bounds = document.createElement("div");
           bounds.className = "crop-bounds";
-          bounds.style.left = `${slotDispX + placement.x}px`;
-          bounds.style.top = `${slotDispY + placement.y}px`;
+          bounds.style.left = `${cx - placement.w / 2}px`;
+          bounds.style.top = `${cy - placement.h / 2}px`;
           bounds.style.width = `${placement.w}px`;
           bounds.style.height = `${placement.h}px`;
-          if (geom.angle) {
-            bounds.style.transformOrigin = `${slotDispW / 2 - placement.x}px ${slotDispH / 2 - placement.y}px`;
-            bounds.style.transform = `rotate(${geom.angle}deg)`;
-          }
+          const turn = (geom.angle || 0) + (s.rotation || 0);
+          if (turn) bounds.style.transform = `rotate(${turn}deg)`;
 
           ["nw", "ne", "sw", "se"].forEach((corner) => {
             const h = document.createElement("div");
             h.className = "resize-handle";
             h.dataset.corner = corner;
-            h.title = "Drag corner to resize artwork inside this slot";
-            attachResizeHandle(h, geom.index, slotDispW, slotDispH, corner);
+            h.title = "Drag corner to resize artwork";
+            attachResizeHandle(h, geom.index, cx, cy);
             bounds.appendChild(h);
           });
           overlay.appendChild(bounds);
@@ -4154,51 +4185,91 @@
       }
     });
 
+    // The overlay is rebuilt on every render, so drag state and move/up listeners
+    // must live outside the slot and handle elements.
+    let artDrag = null;
+    let artWheelTimer = 0;
+
+    function artBoxFor(idx) {
+      return lastLayout?.slots.find((g) => g.index === idx)?.art || null;
+    }
+
+    // Free movement, but a sliver always stays in the box so the art can't get lost
+    function keepArtInReach(slot, idx) {
+      const box = artBoxFor(idx);
+      if (!box) return;
+      const p = computeImagePlacement(slot, box.w, box.h);
+      const limX = Math.max(0.5, 0.45 + p.w / box.w / 2);
+      const limY = Math.max(0.5, 0.45 + p.h / box.h / 2);
+      slot.offsetX = clamp(slot.offsetX, -limX, limX);
+      slot.offsetY = clamp(slot.offsetY, -limY, limY);
+    }
+
+    function startArtDrag(e, session) {
+      artDrag = Object.assign(session, { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false });
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      const d = artDrag;
+      if (!d || e.pointerId !== d.pointerId) return;
+      let dx = e.clientX - d.startX;
+      let dy = e.clientY - d.startY;
+      if (!d.moved) {
+        if (Math.hypot(dx, dy) <= 3) return;
+        d.moved = true;
+        overlay.style.cursor = d.cursor;
+        try { overlay.setPointerCapture(e.pointerId); } catch {}
+      }
+      const slot = state.slots[d.idx];
+      if (d.mode === "move") {
+        [dx, dy] = lockAxis(e, dx, dy, d.origin);
+        // Turn the screen movement into the slot's own axes (tilted polaroids etc.)
+        const a = (-d.angle * Math.PI) / 180;
+        slot.offsetX = d.origOX + (dx * Math.cos(a) - dy * Math.sin(a)) / d.boxW;
+        slot.offsetY = d.origOY + (dx * Math.sin(a) + dy * Math.cos(a)) / d.boxH;
+      } else {
+        const dist = Math.hypot(e.clientX - d.centerX, e.clientY - d.centerY);
+        slot.scale = clampArtScale(d.startScale * (dist / d.startDist));
+      }
+      keepArtInReach(slot, d.idx);
+      syncArtSize();
+      scheduleRender();
+    });
+
+    function endArtDrag(e) {
+      const d = artDrag;
+      if (!d || (e.pointerId !== undefined && e.pointerId !== d.pointerId)) return;
+      artDrag = null;
+      overlay.style.cursor = "";
+      if (d.moved) {
+        pushHistory();
+        scheduleRender();
+      }
+    }
+    ["pointerup", "pointercancel", "blur"].forEach((type) => window.addEventListener(type, endArtDrag));
+
     function attachSlotEvents(el, geom, sx, sy) {
       const idx = geom.index;
-      let startX = 0, startY = 0, origOX = 0, origOY = 0, moved = false, dragging = false, origin = null;
 
       el.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
         const slot = state.slots[idx];
-        if (!slot.imageData) return;
-        if (selectedSlot !== idx) return;
+        if (!slot.imageData || selectedSlot !== idx || !geom.art) return;
         e.preventDefault();
-        dragging = true;
-        moved = false;
-        startX = e.clientX;
-        startY = e.clientY;
-        origOX = slot.offsetX;
-        origOY = slot.offsetY;
-        origin = centerOf(el);
-        el.classList.add("panning");
-        el.setPointerCapture(e.pointerId);
-      });
-
-      el.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        let dx = e.clientX - startX;
-        let dy = e.clientY - startY;
-        if (Math.hypot(dx, dy) > 3) moved = true;
-        [dx, dy] = lockAxis(e, dx, dy, origin);
-        const slotW = Math.max(20, geom.w * sx);
-        const slotH = Math.max(20, geom.h * sy);
-        const slot = state.slots[idx];
-        slot.offsetX = clamp(origOX + dx / slotW, -2.5, 2.5);
-        slot.offsetY = clamp(origOY + dy / slotH, -2.5, 2.5);
-        scheduleRender();
-      });
-
-      el.addEventListener("pointerup", (e) => {
-        if (!dragging) return;
-        dragging = false;
-        el.classList.remove("panning");
-        try { el.releasePointerCapture(e.pointerId); } catch {}
-        if (moved) pushHistory();
+        startArtDrag(e, {
+          mode: "move",
+          idx,
+          cursor: "grabbing",
+          origOX: slot.offsetX,
+          origOY: slot.offsetY,
+          boxW: Math.max(8, geom.art.w * sx),
+          boxH: Math.max(8, geom.art.h * sy),
+          angle: geom.angle || 0,
+          origin: centerOf(el)
+        });
       });
 
       el.addEventListener("click", (e) => {
-        if (moved) { moved = false; return; }
         const slot = state.slots[idx];
         if (!slot.imageData) {
           selectedSlot = idx;
@@ -4225,11 +4296,12 @@
         if (!slot.imageData || selectedSlot !== idx) return;
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.07 : 0.93;
-        slot.scale = clamp(+(slot.scale * factor).toFixed(3), 0.5, 4);
-        syncSlotDock();
+        slot.scale = clampArtScale(slot.scale * factor);
+        keepArtInReach(slot, idx);
+        syncArtSize();
         scheduleRender();
-        clearTimeout(el._wt);
-        el._wt = setTimeout(pushHistory, 260);
+        clearTimeout(artWheelTimer);
+        artWheelTimer = setTimeout(pushHistory, 260);
       }, { passive: false });
 
       // Drag & drop image files onto any slot (multi-file fills sequential slots!)
@@ -4247,34 +4319,24 @@
       });
     }
 
-    function attachResizeHandle(handle, idx, boxW, boxH, corner) {
-      let startX = 0, startY = 0, startScale = 1, active = false;
-      const sx = corner.includes("e") ? 1 : -1;
-      const sy = corner.includes("s") ? 1 : -1;
-
+    function attachResizeHandle(handle, idx, cx, cy) {
       handle.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
         e.preventDefault();
         e.stopPropagation();
-        active = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        startScale = state.slots[idx].scale;
-        handle.setPointerCapture(e.pointerId);
-      });
-      handle.addEventListener("pointermove", (e) => {
-        if (!active) return;
-        const dx = (e.clientX - startX) * sx;
-        const dy = (e.clientY - startY) * sy;
-        const delta = (dx + dy) / Math.max(80, Math.min(boxW, boxH) * 1.15);
-        state.slots[idx].scale = clamp(+(startScale + delta).toFixed(3), 0.5, 4);
-        syncSlotDock();
-        scheduleRender();
-      });
-      handle.addEventListener("pointerup", (e) => {
-        if (!active) return;
-        active = false;
-        try { handle.releasePointerCapture(e.pointerId); } catch {}
-        pushHistory();
+        // Scale by distance from the image center, so the corner follows the pointer
+        const r = overlay.getBoundingClientRect();
+        const centerX = r.left + cx;
+        const centerY = r.top + cy;
+        startArtDrag(e, {
+          mode: "scale",
+          idx,
+          cursor: getComputedStyle(handle).cursor,
+          centerX,
+          centerY,
+          startDist: Math.max(8, Math.hypot(e.clientX - centerX, e.clientY - centerY)),
+          startScale: state.slots[idx].scale
+        });
       });
     }
 
@@ -4355,6 +4417,13 @@
       }
     }
 
+    function syncArtSize() {
+      const s = state.slots[selectedSlot];
+      if (!s) return;
+      document.getElementById("dockZoom").value = Math.log10(s.scale);
+      document.getElementById("dockZoomVal").textContent = `${Math.round(s.scale * 100)}%`;
+    }
+
     function syncSlotDock() {
       const dock = document.getElementById("slotDock");
       if (selectedSlot < 0 || selectedSlot >= 12) {
@@ -4366,8 +4435,7 @@
       document.getElementById("dockTitle").textContent = formatMonthLabel(state, selectedSlot) || MONTHS_FULL[selectedSlot];
       const upSpan = document.querySelector("#dockUpload span");
       if (upSpan) upSpan.textContent = s.imageData ? "Replace" : "Upload";
-      document.getElementById("dockZoom").value = s.scale;
-      document.getElementById("dockZoomVal").textContent = `${s.scale.toFixed(1)}×`;
+      syncArtSize();
       document.getElementById("dockPad").value = s.padding || 0;
       document.getElementById("dockPadVal").textContent = `${s.padding || 0}px`;
       document.getElementById("dockRot").value = s.rotation || 0;
@@ -4397,9 +4465,10 @@
       });
       document.getElementById("dockZoom").addEventListener("input", (e) => {
         if (selectedSlot < 0) return;
-        const v = parseFloat(e.target.value);
-        state.slots[selectedSlot].scale = v;
-        document.getElementById("dockZoomVal").textContent = `${v.toFixed(1)}×`;
+        const slot = state.slots[selectedSlot];
+        slot.scale = clampArtScale(10 ** parseFloat(e.target.value));
+        keepArtInReach(slot, selectedSlot);
+        document.getElementById("dockZoomVal").textContent = `${Math.round(slot.scale * 100)}%`;
         scheduleRender();
       });
       document.getElementById("dockZoom").addEventListener("change", pushHistory);
@@ -5200,12 +5269,12 @@
         const s = state.slots[selectedSlot];
         if (!s || !s.imageData) return;
         const step = e.shiftKey ? 0.08 : 0.02;
-        if (e.key === "ArrowLeft") { e.preventDefault(); s.offsetX = clamp(s.offsetX - step, -2.5, 2.5); scheduleRender(); pushHistory(); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); s.offsetX = clamp(s.offsetX + step, -2.5, 2.5); scheduleRender(); pushHistory(); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); s.offsetY = clamp(s.offsetY - step, -2.5, 2.5); scheduleRender(); pushHistory(); }
-        else if (e.key === "ArrowDown") { e.preventDefault(); s.offsetY = clamp(s.offsetY + step, -2.5, 2.5); scheduleRender(); pushHistory(); }
-        else if (e.key === "+" || e.key === "=") { e.preventDefault(); s.scale = clamp(+(s.scale + 0.1).toFixed(2), 0.5, 4); syncSlotDock(); scheduleRender(); pushHistory(); }
-        else if (e.key === "-" || e.key === "_") { e.preventDefault(); s.scale = clamp(+(s.scale - 0.1).toFixed(2), 0.5, 4); syncSlotDock(); scheduleRender(); pushHistory(); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); s.offsetX -= step; keepArtInReach(s, selectedSlot); scheduleRender(); pushHistory(); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); s.offsetX += step; keepArtInReach(s, selectedSlot); scheduleRender(); pushHistory(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); s.offsetY -= step; keepArtInReach(s, selectedSlot); scheduleRender(); pushHistory(); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); s.offsetY += step; keepArtInReach(s, selectedSlot); scheduleRender(); pushHistory(); }
+        else if (e.key === "+" || e.key === "=") { e.preventDefault(); s.scale = clampArtScale(s.scale * 1.1); keepArtInReach(s, selectedSlot); syncSlotDock(); scheduleRender(); pushHistory(); }
+        else if (e.key === "-" || e.key === "_") { e.preventDefault(); s.scale = clampArtScale(s.scale * 0.9); keepArtInReach(s, selectedSlot); syncSlotDock(); scheduleRender(); pushHistory(); }
         else if (e.key === "Delete" || e.key === "Backspace") {
           e.preventDefault();
           requestRemoveSlot(selectedSlot);
